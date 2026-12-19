@@ -37,7 +37,17 @@ export interface FuelStats {
 }
 
 function chronological(entries: FuelFillup[]): FuelFillup[] {
-  return [...entries].sort((a, b) => (a.date ?? a.createdAt) - (b.date ?? b.createdAt));
+  return [...entries].sort((a, b) => {
+    const dateDiff = (a.date ?? a.createdAt) - (b.date ?? b.createdAt);
+    if (dateDiff !== 0) return dateDiff;
+    // Same-day fill-ups share a date (no time of day), and the list arrives
+    // newest-first — without a tie-breaker a partial fill-up would sort
+    // after the full-tank fill-up that closed the segment later that day,
+    // dropping its liters/cost from the average. The odometer reading is
+    // the real order of events, so use it before falling back to createdAt.
+    if (a.km != null && b.km != null && a.km !== b.km) return a.km - b.km;
+    return a.createdAt - b.createdAt;
+  });
 }
 
 /**
