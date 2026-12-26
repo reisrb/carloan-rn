@@ -54,7 +54,7 @@ export const CarCard: React.FC<Props> = ({ car, paidCount, onPress, ownerUsernam
       <View style={styles.kmRow}>
         <Text style={styles.kmValue}>{car.currentKm.toLocaleString('pt-BR')} km</Text>
         {ownerUsername ? (
-          <StatusPill label={`@${ownerUsername}`} tone="accent" icon="person" />
+          <StatusPill label={`@${ownerUsername}`} tone="neutral" icon="person" />
         ) : financed ? (
           <StatusPill label={`${paidCount}/${car.totalInstallments} parcelas`} tone="neutral" />
         ) : null}
@@ -71,17 +71,17 @@ export const CarCard: React.FC<Props> = ({ car, paidCount, onPress, ownerUsernam
 const makeStyles = (theme: Theme) => StyleSheet.create({
   card: {
     backgroundColor: theme.card, borderRadius: 24, padding: 18,
-    marginHorizontal: 16, marginBottom: 12, gap: 8, ...theme.shadow,
+    marginHorizontal: 16, marginBottom: 12, gap: 8,
   },
   headRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   photo: { width: 52, height: 52, borderRadius: 24 },
-  photoPlaceholder: { backgroundColor: theme.dark ? '#2C2C2E' : '#E9E9EE', alignItems: 'center', justifyContent: 'center' },
+  photoPlaceholder: { backgroundColor: '#2C2C2E', alignItems: 'center', justifyContent: 'center' },
   name: { fontSize: 19, fontWeight: '800', color: theme.text },
   subtitle: { fontSize: 14, color: theme.textSecondary },
   sep: { height: StyleSheet.hairlineWidth, backgroundColor: theme.separator, marginVertical: 4 },
   kmLabel: { fontSize: 14, color: theme.textSecondary },
   kmRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  kmValue: { fontSize: 34, fontWeight: '900', letterSpacing: -0.5, color: theme.text },
+  kmValue: { fontSize: 34, fontWeight: '800', letterSpacing: -0.5, color: theme.text },
   progressBar: { height: 6, borderRadius: 3, backgroundColor: theme.separator, overflow: 'hidden', marginTop: 4 },
   progressFill: { height: '100%', borderRadius: 3, backgroundColor: theme.primary },
 });

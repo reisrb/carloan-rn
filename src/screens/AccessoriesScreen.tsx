@@ -69,7 +69,7 @@ export const AccessoriesScreen: React.FC = () => {
   };
 
   if (loading) {
-    return <View style={[styles.container, styles.center]}><ActivityIndicator size="large" color={theme.accentDark} /></View>;
+    return <View style={[styles.container, styles.center]}><ActivityIndicator size="large" color={theme.text} /></View>;
   }
 
   const installedTotal = installed.reduce((s, a) => s + a.value, 0);
@@ -124,13 +124,13 @@ export const AccessoriesScreen: React.FC = () => {
                 {w.estimatedValue > 0 && <Text style={styles.rowValue}>{formatBRL(w.estimatedValue)}</Text>}
               </View>
               <View style={styles.cardMetaRow}>
-                <View style={[styles.priorityBadge, { backgroundColor: theme.accentSubtle }]}>
+                <View style={[styles.priorityBadge, { backgroundColor: theme.cardElevated }]}>
                   <Text style={styles.priorityText}>{PRIORITY_LABELS[w.priority] ?? 'Baixa'}</Text>
                 </View>
                 {!readOnly && (
                   <View style={styles.wishActions}>
                     <TouchableOpacity style={styles.installBtn} onPress={() => openInstall(w)}>
-                      <Ionicons name="checkmark-circle-outline" size={16} color={theme.accentDark} />
+                      <Ionicons name="checkmark-circle-outline" size={16} color={theme.text} />
                       <Text style={styles.installText}>Instalar</Text>
                     </TouchableOpacity>
                     <TouchableOpacity onPress={() => removeWish(w)} style={styles.removeBtn}>
@@ -151,7 +151,7 @@ export const AccessoriesScreen: React.FC = () => {
           onPress={() => { if (tab === 'installed') { setAccInitial(null); setInstallingWishId(null); setShowAccSheet(true); } else { setShowWishSheet(true); } }}
           activeOpacity={0.85}
         >
-          <Ionicons name="add" size={30} color="#000" />
+          <Ionicons name="add" size={30} color={theme.onPrimary} />
         </TouchableOpacity>
       )}
 
@@ -165,14 +165,14 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   container: { flex: 1, backgroundColor: theme.bg },
   center: { alignItems: 'center', justifyContent: 'center' },
   segmentWrap: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4 },
-  segment: { flexDirection: 'row', backgroundColor: theme.separator, borderRadius: 12, padding: 3 },
-  segmentBtn: { flex: 1, paddingVertical: 9, borderRadius: 9, alignItems: 'center' },
-  segmentBtnActive: { backgroundColor: theme.card, ...theme.shadow },
+  segment: { flexDirection: 'row', backgroundColor: theme.separator, borderRadius: 999, padding: 3 },
+  segmentBtn: { flex: 1, paddingVertical: 9, borderRadius: 999, alignItems: 'center' },
+  segmentBtnActive: { backgroundColor: theme.card },
   segmentText: { fontSize: 14, fontWeight: '600', color: theme.textSecondary },
   segmentTextActive: { color: theme.text, fontWeight: '800' },
   emptyLine: { fontSize: 14, color: theme.textSecondary, marginHorizontal: 20, marginTop: 16 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: 16, marginTop: 10, backgroundColor: theme.card, borderRadius: 14, padding: 14, ...theme.shadow },
-  bullet: { width: 8, height: 8, borderRadius: 4, backgroundColor: theme.accentDark },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: 16, marginTop: 10, backgroundColor: theme.card, borderRadius: 20, padding: 14 },
+  bullet: { width: 8, height: 8, borderRadius: 4, backgroundColor: theme.text },
   rowBody: { flex: 1, gap: 2 },
   rowName: { fontSize: 15, fontWeight: '700', color: theme.text },
   rowMeta: { fontSize: 12, color: theme.textSecondary },
@@ -180,18 +180,18 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   removeBtn: { padding: 2 },
   totalRow: { flexDirection: 'row', justifyContent: 'space-between', marginHorizontal: 16, marginTop: 14, paddingHorizontal: 4 },
   totalLabel: { fontSize: 14, fontWeight: '700', color: theme.textSecondary },
-  totalValue: { fontSize: 16, fontWeight: '900', color: theme.text },
-  card: { marginHorizontal: 16, marginTop: 10, backgroundColor: theme.card, borderRadius: 24, padding: 16, ...theme.shadow },
+  totalValue: { fontSize: 16, fontWeight: '800', color: theme.text },
+  card: { marginHorizontal: 16, marginTop: 10, backgroundColor: theme.card, borderRadius: 24, padding: 16 },
   cardHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
   cardMetaRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 },
   wishActions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  installBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 10, backgroundColor: theme.accentSubtle },
-  installText: { fontSize: 13, fontWeight: '700', color: theme.accentDark },
-  priorityBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10 },
-  priorityText: { fontSize: 12, fontWeight: '700', color: theme.accentDark },
+  installBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 16, backgroundColor: theme.cardElevated },
+  installText: { fontSize: 13, fontWeight: '700', color: theme.text },
+  priorityBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 16 },
+  priorityText: { fontSize: 12, fontWeight: '700', color: theme.text },
   notes: { fontSize: 13, color: theme.textSecondary, marginTop: 8 },
   fab: {
     position: 'absolute', right: 20, width: 58, height: 58, borderRadius: 29,
-    backgroundColor: theme.accent, alignItems: 'center', justifyContent: 'center', ...theme.shadowLg,
+    backgroundColor: theme.primary, alignItems: 'center', justifyContent: 'center',
   },
 });

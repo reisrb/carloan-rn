@@ -62,7 +62,7 @@ export const InstallmentDetailScreen: React.FC = () => {
   if (loading || !installment) {
     return (
       <View style={[styles.container, styles.center]}>
-        {loading ? <ActivityIndicator size="large" color={theme.accentDark} /> : <Text style={{ color: theme.textSecondary }}>Parcela não encontrada</Text>}
+        {loading ? <ActivityIndicator size="large" color={theme.text} /> : <Text style={{ color: theme.textSecondary }}>Parcela não encontrada</Text>}
       </View>
     );
   }
@@ -132,7 +132,7 @@ export const InstallmentDetailScreen: React.FC = () => {
       <ScrollView contentContainerStyle={[{ paddingTop: insets.top + 8, paddingBottom: TAB_BAR_BOTTOM_OFFSET + 20 }, contentStyle]}>
         <View style={styles.topBar}>
           <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-            <Ionicons name="chevron-back" size={28} color={theme.accentDark} />
+            <Ionicons name="chevron-back" size={28} color={theme.text} />
           </TouchableOpacity>
           <Text style={styles.topTitle}>Parcela {installment.number}</Text>
           <View style={{ width: 36 }} />
@@ -152,7 +152,7 @@ export const InstallmentDetailScreen: React.FC = () => {
 
         {!payment && !readOnly && (
           <TouchableOpacity style={styles.payBtn} onPress={openPayDialog}>
-            <Ionicons name="checkmark-circle-outline" size={20} color="#000" />
+            <Ionicons name="checkmark-circle-outline" size={20} color={theme.onPrimary} />
             <Text style={styles.payBtnText}>Marcar como paga</Text>
           </TouchableOpacity>
         )}
@@ -161,7 +161,7 @@ export const InstallmentDetailScreen: React.FC = () => {
           <View style={styles.card}>
             <Text style={styles.cardTitle}>Pagamento</Text>
             <Row label="Pago em" value={formatDate(payment.paidDate)} theme={theme} />
-            <Row label="Valor pago" value={formatBRL(payment.paidAmount)} theme={theme} color="#22C55E" />
+            <Row label="Valor pago" value={formatBRL(payment.paidAmount)} theme={theme} color="#30D158" />
             {payment.note ? <Row label="Observação" value={payment.note} theme={theme} /> : null}
 
             <Text style={[styles.cardTitle, { marginTop: 12 }]}>Recibos</Text>
@@ -172,7 +172,7 @@ export const InstallmentDetailScreen: React.FC = () => {
                     <Image source={{ uri: receiptUrls[p] }} style={styles.receiptThumb} />
                   ) : (
                     <View style={[styles.receiptThumb, styles.receiptPlaceholder]}>
-                      <ActivityIndicator size="small" color={theme.accentDark} />
+                      <ActivityIndicator size="small" color={theme.text} />
                     </View>
                   )}
                 </TouchableOpacity>
@@ -180,8 +180,8 @@ export const InstallmentDetailScreen: React.FC = () => {
               {!readOnly && (
                 <TouchableOpacity style={[styles.receiptThumb, styles.addReceipt]} onPress={addReceipt} disabled={uploadingReceipt}>
                   {uploadingReceipt
-                    ? <ActivityIndicator size="small" color={theme.accentDark} />
-                    : <Ionicons name="add" size={24} color={theme.accentDark} />}
+                    ? <ActivityIndicator size="small" color={theme.text} />
+                    : <Ionicons name="add" size={24} color={theme.text} />}
                 </TouchableOpacity>
               )}
             </View>
@@ -216,7 +216,7 @@ export const InstallmentDetailScreen: React.FC = () => {
                 <Text style={styles.payModalCancelText}>Cancelar</Text>
               </TouchableOpacity>
               <TouchableOpacity style={[styles.payModalConfirm, paying && { opacity: 0.6 }]} onPress={confirmPay} disabled={paying}>
-                {paying ? <ActivityIndicator size="small" color="#000" /> : <Text style={styles.payModalConfirmText}>Confirmar</Text>}
+                {paying ? <ActivityIndicator size="small" color={theme.onPrimary} /> : <Text style={styles.payModalConfirmText}>Confirmar</Text>}
               </TouchableOpacity>
             </View>
           </View>
@@ -247,37 +247,37 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center' },
   topBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, marginBottom: 12 },
   backBtn: { padding: 4 },
-  topTitle: { flex: 1, fontSize: 20, fontWeight: '800', color: theme.text, textAlign: 'center' },
-  card: { marginHorizontal: 16, marginBottom: 12, backgroundColor: theme.card, borderRadius: 24, padding: 16, ...theme.shadow },
+  topTitle: { flex: 1, fontSize: 28, fontWeight: '800', color: theme.text, textAlign: 'left', letterSpacing: -0.5 },
+  card: { marginHorizontal: 16, marginBottom: 12, backgroundColor: theme.card, borderRadius: 24, padding: 16 },
   cardTitle: { fontSize: 13, fontWeight: '700', color: theme.textSecondary, letterSpacing: 0.5, textTransform: 'uppercase', marginBottom: 4 },
-  bigAmount: { fontSize: 32, fontWeight: '900', color: theme.text },
+  bigAmount: { fontSize: 32, fontWeight: '800', color: theme.text },
   dueDate: { fontSize: 14, color: theme.textSecondary },
   payBtn: {
-    flexDirection: 'row', gap: 8, marginHorizontal: 16, backgroundColor: theme.accent,
-    borderRadius: 24, paddingVertical: 16, alignItems: 'center', justifyContent: 'center', ...theme.shadowMd,
+    flexDirection: 'row', gap: 8, marginHorizontal: 16, backgroundColor: theme.primary,
+    borderRadius: 999, paddingVertical: 16, alignItems: 'center', justifyContent: 'center',
   },
-  payBtnText: { fontSize: 16, fontWeight: '800', color: '#000' },
+  payBtnText: { fontSize: 16, fontWeight: '800', color: theme.onPrimary },
   receiptGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 4 },
-  receiptThumb: { width: 72, height: 72, borderRadius: 12 },
+  receiptThumb: { width: 72, height: 72, borderRadius: 16 },
   receiptPlaceholder: { backgroundColor: theme.bg, alignItems: 'center', justifyContent: 'center' },
   addReceipt: {
-    backgroundColor: theme.accentSubtle, borderWidth: 1.5, borderColor: theme.accentBorder,
+    backgroundColor: theme.cardElevated, borderWidth: 1.5, borderColor: theme.border,
     borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center',
   },
   receiptHint: { fontSize: 11, color: theme.textTertiary, marginTop: 8 },
-  undoBtn: { marginTop: 14, alignSelf: 'center', paddingHorizontal: 18, paddingVertical: 9, borderRadius: 12, backgroundColor: theme.spend + '14' },
+  undoBtn: { marginTop: 14, alignSelf: 'center', paddingHorizontal: 18, paddingVertical: 9, borderRadius: 16, backgroundColor: theme.spend + '14' },
   undoBtnText: { fontSize: 14, fontWeight: '700', color: theme.spend },
   modalOverlay: { flex: 1, backgroundColor: '#00000070', alignItems: 'center', justifyContent: 'center', padding: 32 },
-  payModal: { width: '100%', maxWidth: 400, backgroundColor: theme.card, borderRadius: 20, padding: 24, gap: 14 },
+  payModal: { width: '100%', maxWidth: 400, backgroundColor: theme.card, borderRadius: 24, padding: 24, gap: 14 },
   payModalTitle: { fontSize: 18, fontWeight: '800', color: theme.text },
-  payField: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, borderWidth: 1, borderColor: theme.border, borderRadius: 12, paddingHorizontal: 14 },
+  payField: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, borderWidth: 1, borderColor: theme.border, borderRadius: 16, paddingHorizontal: 14 },
   payFieldLabel: { fontSize: 14, color: theme.textSecondary },
-  noteInput: { fontSize: 15, color: theme.text, borderWidth: 1, borderColor: theme.border, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12 },
+  noteInput: { fontSize: 15, color: theme.text, borderWidth: 1, borderColor: theme.border, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12 },
   payModalBtns: { flexDirection: 'row', justifyContent: 'flex-end', gap: 12 },
-  payModalCancel: { paddingHorizontal: 18, paddingVertical: 10, borderRadius: 12, backgroundColor: theme.bg },
+  payModalCancel: { paddingHorizontal: 18, paddingVertical: 10, borderRadius: 16, backgroundColor: theme.bg },
   payModalCancelText: { fontSize: 15, fontWeight: '600', color: theme.textSecondary },
-  payModalConfirm: { paddingHorizontal: 18, paddingVertical: 10, borderRadius: 12, backgroundColor: theme.accent },
-  payModalConfirmText: { fontSize: 15, fontWeight: '700', color: '#000' },
+  payModalConfirm: { paddingHorizontal: 18, paddingVertical: 10, borderRadius: 999, backgroundColor: theme.primary },
+  payModalConfirmText: { fontSize: 15, fontWeight: '700', color: theme.onPrimary },
   fullscreenOverlay: { flex: 1, backgroundColor: '#000000EE', alignItems: 'center', justifyContent: 'center' },
   fullscreenClose: { position: 'absolute', top: 50, right: 20, zIndex: 10, padding: 8 },
   fullscreenImage: { width: '100%', height: '80%' },

@@ -96,7 +96,7 @@ export const CarsListScreen: React.FC = () => {
   if (loading) {
     return (
       <View style={[styles.container, styles.center]}>
-        <ActivityIndicator size="large" color={theme.accentDark} />
+        <ActivityIndicator size="large" color={theme.text} />
       </View>
     );
   }
@@ -141,7 +141,7 @@ export const CarsListScreen: React.FC = () => {
         contentContainerStyle={[{ paddingTop: 8, paddingBottom: TAB_BAR_BOTTOM_OFFSET + 80 }, contentStyle]}
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true })}
         scrollEventThrottle={16}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.accentDark} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.text} />}
         renderItem={({ item }: any) => {
           if (item.type === 'header') return (
             <Animated.View style={{ transform: [{ scale: titleScale }, { translateY: titleShift }], transformOrigin: 'left center' } as any}>
@@ -185,9 +185,9 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   topRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 4 },
   searchInput: {
     marginHorizontal: 16, marginTop: 8, marginBottom: 4, backgroundColor: theme.card,
-    borderRadius: 14, paddingHorizontal: 16, paddingVertical: 12, fontSize: 16, color: theme.text,
+    borderRadius: 20, paddingHorizontal: 16, paddingVertical: 12, fontSize: 16, color: theme.text,
   },
-  title: { fontSize: 36, fontWeight: '900', letterSpacing: -0.6, color: theme.text, marginHorizontal: 16 },
+  title: { fontSize: 36, fontWeight: '800', letterSpacing: -0.6, color: theme.text, marginHorizontal: 16 },
   subtitle: { fontSize: 17, fontWeight: '600', color: theme.textSecondary, marginHorizontal: 16, marginTop: 2, marginBottom: 16 },
   empty: { alignItems: 'center', gap: 10, marginTop: 80, paddingHorizontal: 40 },
   emptyTitle: { fontSize: 18, fontWeight: '700', color: theme.text },

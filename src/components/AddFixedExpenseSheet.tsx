@@ -66,7 +66,7 @@ export const AddFixedExpenseSheet: React.FC<Props> = ({ visible, financingId, on
           </View>
 
           <TouchableOpacity style={[styles.saveBtn, saving && { opacity: 0.6 }]} onPress={save} disabled={saving}>
-            {saving ? <ActivityIndicator color="#000" /> : <Text style={styles.saveBtnText}>Salvar</Text>}
+            {saving ? <ActivityIndicator color={theme.onPrimary} /> : <Text style={styles.saveBtnText}>Salvar</Text>}
           </TouchableOpacity>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -75,17 +75,17 @@ export const AddFixedExpenseSheet: React.FC<Props> = ({ visible, financingId, on
 };
 
 const makeStyles = (theme: Theme) => StyleSheet.create({
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16, paddingTop: 20, backgroundColor: theme.card, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: theme.border },
-  headerTitle: { fontSize: 17, fontWeight: '800', color: theme.text },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16, paddingTop: 20, backgroundColor: theme.bg, },
+  headerTitle: { fontSize: 28, fontWeight: '800', color: theme.text },
   body: { padding: 16, gap: 12, paddingBottom: 40 },
-  card: { backgroundColor: theme.card, borderRadius: 24, overflow: 'hidden', ...theme.shadow },
+  card: { backgroundColor: theme.card, borderRadius: 24, overflow: 'hidden' },
   input: { fontSize: 16, color: theme.text, paddingHorizontal: 16, paddingVertical: 14 },
   sep: { height: StyleSheet.hairlineWidth, backgroundColor: theme.separator, marginHorizontal: 16 },
   fieldRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, gap: 12 },
   fieldLabel: { fontSize: 14, color: theme.text, fontWeight: '500' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 24, backgroundColor: theme.accentSubtle },
-  chipText: { fontSize: 13, fontWeight: '600', color: theme.accentDark },
-  saveBtn: { backgroundColor: theme.accent, borderRadius: 24, paddingVertical: 16, alignItems: 'center', marginTop: 8, ...theme.shadowMd },
-  saveBtnText: { fontSize: 16, fontWeight: '800', color: '#000' },
+  chip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 24, backgroundColor: theme.cardElevated },
+  chipText: { fontSize: 13, fontWeight: '600', color: theme.text },
+  saveBtn: { backgroundColor: theme.primary, borderRadius: 999, paddingVertical: 16, alignItems: 'center', marginTop: 8 },
+  saveBtnText: { fontSize: 16, fontWeight: '800', color: theme.onPrimary },
 });

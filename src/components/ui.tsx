@@ -80,7 +80,7 @@ export const TopPillButton: React.FC<{
   );
 };
 
-export type PillTone = 'danger' | 'warning' | 'success' | 'neutral' | 'accent';
+export type PillTone = 'danger' | 'warning' | 'success' | 'neutral';
 
 /** Outlined status pill: Vencida / Em breve / Em dia / Sem registro. */
 export const StatusPill: React.FC<{ label: string; tone?: PillTone; icon?: React.ComponentProps<typeof Ionicons>['name'] }> = ({ label, tone = 'neutral', icon }) => {
@@ -88,7 +88,6 @@ export const StatusPill: React.FC<{ label: string; tone?: PillTone; icon?: React
   const color = tone === 'danger' ? theme.danger
     : tone === 'warning' ? theme.warning
     : tone === 'success' ? theme.success
-    : tone === 'accent' ? theme.accentDark
     : theme.textSecondary;
   return (
     <View style={[stylesPill.pill, { borderColor: color }]}>
@@ -129,24 +128,24 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   fabWrap: { position: 'absolute', right: 20, zIndex: 20 },
   fab: {
     width: 60, height: 60, borderRadius: 30, backgroundColor: theme.primary,
-    alignItems: 'center', justifyContent: 'center', ...theme.shadowLg,
+    alignItems: 'center', justifyContent: 'center',
   },
   topPill: {
     flexDirection: 'row', alignItems: 'center', borderRadius: 999,
     backgroundColor: theme.material, borderWidth: StyleSheet.hairlineWidth, borderColor: theme.border,
-    overflow: 'hidden', ...theme.shadow,
+    overflow: 'hidden',
   },
   road: {
     width: 44, alignSelf: 'stretch', flexDirection: 'row', justifyContent: 'space-between',
-    backgroundColor: theme.dark ? '#2C2C2E' : '#D8D8DE', borderRadius: 10, overflow: 'hidden',
+    backgroundColor: '#2C2C2E', borderRadius: 16, overflow: 'hidden',
     paddingVertical: 6,
   },
-  roadEdge: { width: 2, backgroundColor: theme.dark ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.9)' },
+  roadEdge: { width: 2, backgroundColor: 'rgba(255,255,255,0.35)' },
   lane: { alignItems: 'center', gap: 14, paddingTop: 46 },
-  dash: { width: 3, height: 18, borderRadius: 2, backgroundColor: theme.dark ? 'rgba(255,255,255,0.55)' : '#FFFFFF' },
+  dash: { width: 3, height: 18, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.55)' },
   carTop: {
     position: 'absolute', top: 10, alignSelf: 'center', left: 7,
     width: 30, height: 30, borderRadius: 15, backgroundColor: theme.card,
-    alignItems: 'center', justifyContent: 'center', ...theme.shadow,
+    alignItems: 'center', justifyContent: 'center',
   },
 });

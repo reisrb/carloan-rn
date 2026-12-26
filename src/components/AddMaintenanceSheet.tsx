@@ -225,7 +225,7 @@ export const AddMaintenanceSheet: React.FC<Props> = ({ visible, financingId, cur
                 ))}
                 <View style={styles.sep} />
                 <TouchableOpacity style={styles.addItemRow} onPress={addItem} activeOpacity={0.7}>
-                  <Ionicons name="add-circle-outline" size={20} color={theme.accentDark} />
+                  <Ionicons name="add-circle-outline" size={20} color={theme.text} />
                   <Text style={styles.addItemText}>Adicionar item</Text>
                 </TouchableOpacity>
               </View>
@@ -241,7 +241,7 @@ export const AddMaintenanceSheet: React.FC<Props> = ({ visible, financingId, cur
                     <Text style={styles.fieldLabel}>Valor total</Text>
                     {totalTouched && (
                       <TouchableOpacity style={styles.rollbackBtn} onPress={() => setTotalTouched(false)} activeOpacity={0.7}>
-                        <Ionicons name="arrow-undo-outline" size={13} color={theme.accentDark} />
+                        <Ionicons name="arrow-undo-outline" size={13} color={theme.text} />
                         <Text style={styles.rollbackText}>voltar ao cálculo</Text>
                       </TouchableOpacity>
                     )}
@@ -298,7 +298,7 @@ export const AddMaintenanceSheet: React.FC<Props> = ({ visible, financingId, cur
                   </View>
                 ))}
                 <TouchableOpacity style={styles.receiptAdd} onPress={pickReceipt} activeOpacity={0.7}>
-                  <Ionicons name="camera-outline" size={22} color={theme.accentDark} />
+                  <Ionicons name="camera-outline" size={22} color={theme.text} />
                   <Text style={styles.receiptAddText}>Anexar</Text>
                 </TouchableOpacity>
               </View>
@@ -321,7 +321,7 @@ export const AddMaintenanceSheet: React.FC<Props> = ({ visible, financingId, cur
           )}
 
           <TouchableOpacity style={[styles.saveBtn, saving && { opacity: 0.6 }]} onPress={save} disabled={saving}>
-            {saving ? <ActivityIndicator color="#000" /> : <Text style={styles.saveBtnText}>Salvar</Text>}
+            {saving ? <ActivityIndicator color={theme.onPrimary} /> : <Text style={styles.saveBtnText}>Salvar</Text>}
           </TouchableOpacity>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -332,17 +332,15 @@ export const AddMaintenanceSheet: React.FC<Props> = ({ visible, financingId, cur
 const makeStyles = (theme: Theme) => StyleSheet.create({
   header: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-    padding: 16, paddingTop: 20, backgroundColor: theme.card,
-    borderBottomWidth: StyleSheet.hairlineWidth, borderColor: theme.border,
-  },
-  headerTitle: { fontSize: 17, fontWeight: '800', color: theme.text },
+    padding: 16, paddingTop: 20, backgroundColor: theme.bg, },
+  headerTitle: { fontSize: 28, fontWeight: '800', color: theme.text },
   body: { padding: 16, gap: 12, paddingBottom: 40 },
-  segment: { flexDirection: 'row', backgroundColor: theme.separator, borderRadius: 12, padding: 3 },
-  segmentBtn: { flex: 1, paddingVertical: 9, borderRadius: 9, alignItems: 'center' },
-  segmentBtnActive: { backgroundColor: theme.card, ...theme.shadow },
+  segment: { flexDirection: 'row', backgroundColor: theme.separator, borderRadius: 999, padding: 3 },
+  segmentBtn: { flex: 1, paddingVertical: 9, borderRadius: 999, alignItems: 'center' },
+  segmentBtnActive: { backgroundColor: theme.card },
   segmentText: { fontSize: 14, fontWeight: '600', color: theme.textSecondary },
   segmentTextActive: { color: theme.text, fontWeight: '800' },
-  card: { backgroundColor: theme.card, borderRadius: 24, overflow: 'hidden', ...theme.shadow },
+  card: { backgroundColor: theme.card, borderRadius: 24, overflow: 'hidden' },
   input: { fontSize: 16, color: theme.text, paddingHorizontal: 16, paddingVertical: 14, minHeight: 48 },
   sep: { height: StyleSheet.hairlineWidth, backgroundColor: theme.separator, marginHorizontal: 16 },
   sectionHeader: { fontSize: 12, fontWeight: '700', color: theme.textSecondary, marginTop: 8, marginBottom: -4, letterSpacing: 0.5 },
@@ -350,7 +348,7 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   fieldLabel: { fontSize: 14, color: theme.text, fontWeight: '500' },
   totalLabelWrap: { gap: 3 },
   rollbackBtn: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  rollbackText: { fontSize: 12, fontWeight: '600', color: theme.accentDark },
+  rollbackText: { fontSize: 12, fontWeight: '600', color: theme.text },
   inlineInput: { fontSize: 16, color: theme.text, paddingVertical: 14, minWidth: 120, textAlign: 'right' },
   readonlyValue: { fontSize: 16, fontWeight: '700', color: theme.textSecondary, paddingVertical: 14 },
   itemsEmpty: { fontSize: 13, color: theme.textSecondary, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 4 },
@@ -358,13 +356,13 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   itemName: { flex: 1, fontSize: 16, color: theme.text, paddingVertical: 14 },
   itemRemove: { padding: 2 },
   addItemRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 14 },
-  addItemText: { fontSize: 15, fontWeight: '600', color: theme.accentDark },
+  addItemText: { fontSize: 15, fontWeight: '600', color: theme.text },
   receipts: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   receiptItem: { position: 'relative' },
-  receiptThumb: { width: 72, height: 72, borderRadius: 12, backgroundColor: theme.separator },
-  receiptRemove: { position: 'absolute', top: -6, right: -6, backgroundColor: theme.card, borderRadius: 10 },
-  receiptAdd: { width: 72, height: 72, borderRadius: 12, borderWidth: 1.5, borderColor: theme.accentBorder, borderStyle: 'dashed', backgroundColor: theme.accentSubtle, alignItems: 'center', justifyContent: 'center', gap: 2 },
-  receiptAddText: { fontSize: 11, fontWeight: '600', color: theme.accentDark },
-  saveBtn: { backgroundColor: theme.accent, borderRadius: 24, paddingVertical: 16, alignItems: 'center', marginTop: 8, ...theme.shadowMd },
-  saveBtnText: { fontSize: 16, fontWeight: '800', color: '#000' },
+  receiptThumb: { width: 72, height: 72, borderRadius: 16, backgroundColor: theme.separator },
+  receiptRemove: { position: 'absolute', top: -6, right: -6, backgroundColor: theme.card, borderRadius: 16 },
+  receiptAdd: { width: 72, height: 72, borderRadius: 16, borderWidth: 1.5, borderColor: theme.border, borderStyle: 'dashed', backgroundColor: theme.cardElevated, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  receiptAddText: { fontSize: 11, fontWeight: '600', color: theme.text },
+  saveBtn: { backgroundColor: theme.primary, borderRadius: 999, paddingVertical: 16, alignItems: 'center', marginTop: 8 },
+  saveBtnText: { fontSize: 16, fontWeight: '800', color: theme.onPrimary },
 });

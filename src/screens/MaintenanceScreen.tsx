@@ -69,7 +69,7 @@ export const MaintenanceScreen: React.FC = () => {
       if (d <= 15) return { label: 'Em breve', color: theme.orange, tone: 'warning', group: 'embreve' };
     }
     if (m.dueKm != null && m.dueKm - currentKm <= 1000) return { label: 'Em breve', color: theme.orange, tone: 'warning', group: 'embreve' };
-    return { label: 'Em dia', color: '#22C55E', tone: 'success', group: 'emdia' };
+    return { label: 'Em dia', color: '#30D158', tone: 'success', group: 'emdia' };
   };
 
   const openNew = () => { setEditing(null); setForceDone(false); setShowSheet(true); };
@@ -137,7 +137,7 @@ export const MaintenanceScreen: React.FC = () => {
   };
 
   if (loading) {
-    return <View style={[styles.container, styles.center]}><ActivityIndicator size="large" color={theme.accentDark} /></View>;
+    return <View style={[styles.container, styles.center]}><ActivityIndicator size="large" color={theme.text} /></View>;
   }
 
   const pending = items
@@ -299,37 +299,37 @@ const Detail: React.FC<{ label: string; value: string; theme: Theme }> = ({ labe
 const makeStyles = (theme: Theme) => StyleSheet.create({
   container: { flex: 1, backgroundColor: theme.bg },
   center: { alignItems: 'center', justifyContent: 'center' },
-  sectionTitle: { fontSize: 22, fontWeight: '900', letterSpacing: -0.3, color: theme.text, marginHorizontal: 16, marginBottom: 10 },
+  sectionTitle: { fontSize: 22, fontWeight: '800', letterSpacing: -0.3, color: theme.text, marginHorizontal: 16, marginBottom: 10 },
   topRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 6 },
-  largeTitle: { fontSize: 36, fontWeight: '900', letterSpacing: -0.6, color: theme.text, marginHorizontal: 16 },
+  largeTitle: { fontSize: 36, fontWeight: '800', letterSpacing: -0.6, color: theme.text, marginHorizontal: 16 },
   carLine: { fontSize: 19, fontWeight: '800', color: theme.text, marginHorizontal: 16, marginTop: 14 },
   kmLine: { fontSize: 16, color: theme.textSecondary, marginHorizontal: 16, marginTop: 2 },
   groupHead: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 16, marginBottom: 10 },
   groupTitle: { fontSize: 18, fontWeight: '800', color: theme.text },
   groupCount: { fontSize: 15, color: theme.textSecondary, fontWeight: '600' },
-  groupCard: { marginHorizontal: 16, backgroundColor: theme.card, borderRadius: 24, overflow: 'hidden', ...theme.shadow },
+  groupCard: { marginHorizontal: 16, backgroundColor: theme.card, borderRadius: 24, overflow: 'hidden' },
   groupSep: { height: StyleSheet.hairlineWidth, backgroundColor: theme.separator, marginLeft: 58 },
   groupRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 14, padding: 16 },
-  exportBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, alignSelf: 'flex-end', marginHorizontal: 16, marginBottom: 12, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 12, backgroundColor: theme.card, ...theme.shadow },
-  exportText: { fontSize: 14, fontWeight: '700', color: theme.accentDark },
+  exportBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, alignSelf: 'flex-end', marginHorizontal: 16, marginBottom: 12, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 16, backgroundColor: theme.card },
+  exportText: { fontSize: 14, fontWeight: '700', color: theme.text },
   emptyLine: { fontSize: 14, color: theme.textSecondary, marginHorizontal: 20, marginBottom: 8 },
-  card: { marginHorizontal: 16, marginBottom: 10, backgroundColor: theme.card, borderRadius: 24, padding: 18, ...theme.shadow },
+  card: { marginHorizontal: 16, marginBottom: 10, backgroundColor: theme.card, borderRadius: 24, padding: 18 },
   cardHead: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 },
   cardTitle: { flex: 1, fontSize: 15, fontWeight: '700', color: theme.text },
-  cardTotal: { fontSize: 16, fontWeight: '900', color: theme.text },
+  cardTotal: { fontSize: 16, fontWeight: '800', color: theme.text },
   cardMeta: { fontSize: 13, color: theme.textSecondary, marginTop: 6 },
-  badge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 },
+  badge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 16 },
   badgeText: { fontSize: 12, fontWeight: '700' },
   detailRows: { marginTop: 8 },
   itemsBox: { marginTop: 8, gap: 4 },
   itemLine: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  itemBullet: { width: 5, height: 5, borderRadius: 3, backgroundColor: theme.accentDark },
+  itemBullet: { width: 5, height: 5, borderRadius: 3, backgroundColor: theme.text },
   itemName: { flex: 1, fontSize: 13, color: theme.text },
   itemValue: { fontSize: 13, fontWeight: '600', color: theme.text },
   receiptRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
   pendingActions: { flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 12 },
-  concludeBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 10, backgroundColor: theme.accentSubtle },
-  concludeText: { fontSize: 13, fontWeight: '700', color: theme.accentDark },
+  concludeBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 16, backgroundColor: theme.cardElevated },
+  concludeText: { fontSize: 13, fontWeight: '700', color: theme.text },
   deleteRow: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', marginTop: 10 },
   deleteText: { fontSize: 13, fontWeight: '600', color: theme.spend },
 });

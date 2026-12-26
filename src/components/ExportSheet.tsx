@@ -46,15 +46,15 @@ export const ExportSheet: React.FC<Props> = ({ visible, html, title, onClose }) 
           <Text style={styles.title}>Exportar relatório</Text>
 
           <TouchableOpacity style={styles.opt} onPress={download} disabled={sending}>
-            <Ionicons name="download-outline" size={22} color={theme.accentDark} />
+            <Ionicons name="download-outline" size={22} color={theme.text} />
             <Text style={styles.optText}>Baixar PDF</Text>
           </TouchableOpacity>
 
           {EMAIL_ENABLED && (
             <TouchableOpacity style={styles.opt} onPress={email} disabled={sending}>
               {sending
-                ? <ActivityIndicator size="small" color={theme.accentDark} />
-                : <Ionicons name="mail-outline" size={22} color={theme.accentDark} />}
+                ? <ActivityIndicator size="small" color={theme.text} />
+                : <Ionicons name="mail-outline" size={22} color={theme.text} />}
               <Text style={styles.optText}>Enviar por e-mail</Text>
             </TouchableOpacity>
           )}
@@ -70,9 +70,9 @@ export const ExportSheet: React.FC<Props> = ({ visible, html, title, onClose }) 
 
 const makeStyles = (theme: Theme) => StyleSheet.create({
   overlay: { flex: 1, backgroundColor: '#00000070', alignItems: 'center', justifyContent: 'center', padding: 28 },
-  sheet: { width: '100%', maxWidth: 380, backgroundColor: theme.card, borderRadius: 20, padding: 20, gap: 10 },
+  sheet: { width: '100%', maxWidth: 380, backgroundColor: theme.card, borderRadius: 24, padding: 20, gap: 10 },
   title: { fontSize: 17, fontWeight: '800', color: theme.text, marginBottom: 4 },
-  opt: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, paddingHorizontal: 14, borderRadius: 14, backgroundColor: theme.bg },
+  opt: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, paddingHorizontal: 14, borderRadius: 20, backgroundColor: theme.bg },
   optText: { fontSize: 16, fontWeight: '700', color: theme.text },
   cancel: { alignItems: 'center', paddingVertical: 12, marginTop: 2 },
   cancelText: { fontSize: 15, fontWeight: '600', color: theme.textSecondary },

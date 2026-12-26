@@ -118,11 +118,11 @@ export const AddFinancingSheet: React.FC<Props> = ({ visible, financingId, onClo
               <Text style={styles.fieldLabel}>Parcelas já pagas</Text>
               <View style={styles.stepper}>
                 <TouchableOpacity style={styles.stepBtn} onPress={() => setAlreadyPaid(v => Math.max(0, v - 1))}>
-                  <Ionicons name="remove" size={18} color={theme.accentDark} />
+                  <Ionicons name="remove" size={18} color={theme.text} />
                 </TouchableOpacity>
                 <Text style={styles.stepValue}>{alreadyPaid}</Text>
                 <TouchableOpacity style={styles.stepBtn} onPress={() => setAlreadyPaid(v => Math.min(total || 999, v + 1))}>
-                  <Ionicons name="add" size={18} color={theme.accentDark} />
+                  <Ionicons name="add" size={18} color={theme.text} />
                 </TouchableOpacity>
               </View>
             </View>
@@ -136,14 +136,14 @@ export const AddFinancingSheet: React.FC<Props> = ({ visible, financingId, onClo
           {totalCost > 0 && (
             <View style={[styles.card, styles.summary]}>
               <SummaryRow label="Custo total" value={formatBRL(totalCost)} theme={theme} />
-              {paidAmount > 0 && <SummaryRow label="Já pago" value={formatBRL(paidAmount)} theme={theme} color="#22C55E" />}
-              <SummaryRow label="Restante" value={formatBRL(totalCost - paidAmount)} theme={theme} color={theme.orange} />
+              {paidAmount > 0 && <SummaryRow label="Já pago" value={formatBRL(paidAmount)} theme={theme} color="#30D158" />}
+              <SummaryRow label="Restante" value={formatBRL(totalCost - paidAmount)} theme={theme} color={theme.text} />
             </View>
           )}
 
           <TouchableOpacity style={styles.advancedToggle} onPress={() => setShowAdvanced(v => !v)}>
             <Text style={styles.advancedText}>Avançado (entrada e juros)</Text>
-            <Ionicons name={showAdvanced ? 'chevron-up' : 'chevron-down'} size={16} color={theme.accentDark} />
+            <Ionicons name={showAdvanced ? 'chevron-up' : 'chevron-down'} size={16} color={theme.text} />
           </TouchableOpacity>
 
           {showAdvanced && (
@@ -161,7 +161,7 @@ export const AddFinancingSheet: React.FC<Props> = ({ visible, financingId, onClo
           )}
 
           <TouchableOpacity style={[styles.saveBtn, saving && { opacity: 0.6 }]} onPress={save} disabled={saving}>
-            {saving ? <ActivityIndicator color="#000" /> : <Text style={styles.saveBtnText}>Salvar financiamento</Text>}
+            {saving ? <ActivityIndicator color={theme.onPrimary} /> : <Text style={styles.saveBtnText}>Salvar financiamento</Text>}
           </TouchableOpacity>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -179,12 +179,10 @@ const SummaryRow: React.FC<{ label: string; value: string; theme: Theme; color?:
 const makeStyles = (theme: Theme) => StyleSheet.create({
   header: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-    padding: 16, paddingTop: 20, backgroundColor: theme.card,
-    borderBottomWidth: StyleSheet.hairlineWidth, borderColor: theme.border,
-  },
-  headerTitle: { fontSize: 17, fontWeight: '800', color: theme.text },
+    padding: 16, paddingTop: 20, backgroundColor: theme.bg, },
+  headerTitle: { fontSize: 28, fontWeight: '800', color: theme.text },
   body: { padding: 16, gap: 12, paddingBottom: 40 },
-  card: { backgroundColor: theme.card, borderRadius: 24, overflow: 'hidden', ...theme.shadow },
+  card: { backgroundColor: theme.card, borderRadius: 24, overflow: 'hidden' },
   input: { fontSize: 16, color: theme.text, paddingHorizontal: 16, paddingVertical: 14 },
   sep: { height: StyleSheet.hairlineWidth, backgroundColor: theme.separator, marginHorizontal: 16 },
   sectionHeader: { fontSize: 12, fontWeight: '700', color: theme.textSecondary, marginTop: 8, marginBottom: -4, letterSpacing: 0.5 },
@@ -192,11 +190,11 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   fieldLabel: { fontSize: 14, color: theme.text, fontWeight: '500' },
   inlineInput: { fontSize: 16, color: theme.text, paddingVertical: 14, minWidth: 110, textAlign: 'right' },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10 },
-  stepBtn: { width: 30, height: 30, borderRadius: 15, backgroundColor: theme.accentSubtle, alignItems: 'center', justifyContent: 'center' },
+  stepBtn: { width: 30, height: 30, borderRadius: 15, backgroundColor: theme.cardElevated, alignItems: 'center', justifyContent: 'center' },
   stepValue: { fontSize: 16, fontWeight: '700', color: theme.text, minWidth: 24, textAlign: 'center' },
   summary: { padding: 16 },
   advancedToggle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 4 },
-  advancedText: { fontSize: 14, fontWeight: '600', color: theme.accentDark },
-  saveBtn: { backgroundColor: theme.accent, borderRadius: 24, paddingVertical: 16, alignItems: 'center', marginTop: 8, ...theme.shadowMd },
-  saveBtnText: { fontSize: 16, fontWeight: '800', color: '#000' },
+  advancedText: { fontSize: 14, fontWeight: '600', color: theme.text },
+  saveBtn: { backgroundColor: theme.primary, borderRadius: 999, paddingVertical: 16, alignItems: 'center', marginTop: 8 },
+  saveBtnText: { fontSize: 16, fontWeight: '800', color: theme.onPrimary },
 });

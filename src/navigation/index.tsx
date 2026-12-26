@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, TouchableOpacity, Text, StyleSheet, Animated, Platform, Pressable, useColorScheme } from 'react-native';
-import { NavigationContainer, DarkTheme, DefaultTheme, useNavigation, useRoute, RouteProp } from '@react-navigation/native';
+import { View, TouchableOpacity, Text, StyleSheet, Animated, Platform, Pressable } from 'react-native';
+import { NavigationContainer, DarkTheme, useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { createBottomTabNavigator, BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator, NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
@@ -127,7 +127,7 @@ const FloatingTabBar: React.FC<BottomTabBarProps> = ({ state, navigation }) => {
               if (!focused && !event.defaultPrevented) navigation.navigate(route.name);
             }}
           >
-            <View style={[styles.tabPill, focused && { backgroundColor: theme.dark ? '#000000' : '#E9E9EE' }]}>
+            <View style={[styles.tabPill, focused && { backgroundColor: '#2C2C2E' }]}>
               <Ionicons name={focused ? activeIcon : inactiveIcon} size={21} color={color} />
               <Text style={[styles.label, { color }]} numberOfLines={1}>{label}</Text>
             </View>
@@ -162,7 +162,7 @@ const CarHubHeader: React.FC = () => {
           onPress={() => { haptic(); navigation.navigate('EditCar', { financingId }); }}
           style={[styles.circleBtn, materialStyle]} accessibilityLabel="Editar carro"
         >
-          <Ionicons name="ellipsis-horizontal-circle-outline" size={26} color={theme.text} />
+          <Ionicons name="ellipsis-horizontal" size={22} color={theme.text} />
         </TouchableOpacity>
       ) : <View style={{ width: 40 }} />}
     </View>
@@ -194,10 +194,9 @@ const CarHubScreen: React.FC = () => {
 };
 
 export const AppNavigator = () => {
-  const scheme = useColorScheme();
-  const statusBarStyle = scheme === 'dark' ? 'light' : 'dark';
+  const statusBarStyle = 'light' as const;
   return (
-    <NavigationContainer theme={scheme === 'dark' ? DarkTheme : DefaultTheme}>
+    <NavigationContainer theme={DarkTheme}>
       <Stack.Navigator screenOptions={{ headerShown: false, statusBarStyle, animation: 'slide_from_right', gestureEnabled: true, fullScreenGestureEnabled: true }}>
         <Stack.Screen name="Home" component={HomeTabs} />
         <Stack.Screen name="CarHub" component={CarHubScreen} />
@@ -229,7 +228,7 @@ const makeTabStyles = (theme: Theme) => StyleSheet.create({
   },
   tab: { flex: 1, alignItems: 'stretch', justifyContent: 'center', paddingHorizontal: 4, paddingVertical: 6 },
   tabPill: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, borderRadius: 999, paddingHorizontal: 2 },
-  label: { fontSize: 10, fontWeight: '700' },
+  label: { fontSize: 11, fontWeight: '700' },
 });
 
 const makeHeaderStyles = (theme: Theme) => StyleSheet.create({
@@ -238,7 +237,7 @@ const makeHeaderStyles = (theme: Theme) => StyleSheet.create({
     backgroundColor: theme.bg,
   },
   circleBtn: {
-    width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center',
+    width: 40, height: 40, borderRadius: 24, alignItems: 'center', justifyContent: 'center',
     backgroundColor: theme.material, borderWidth: StyleSheet.hairlineWidth, borderColor: theme.border,
   },
   title: { flex: 1, fontSize: 17, fontWeight: '800', color: theme.text, textAlign: 'center' },

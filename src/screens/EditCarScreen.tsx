@@ -60,7 +60,7 @@ export const EditCarScreen: React.FC = () => {
   }, [financingId]));
 
   if (loading || !car) {
-    return <View style={[styles.container, styles.center]}><ActivityIndicator size="large" color={theme.accentDark} /></View>;
+    return <View style={[styles.container, styles.center]}><ActivityIndicator size="large" color={theme.text} /></View>;
   }
 
   const pickPhoto = async () => {
@@ -117,7 +117,7 @@ export const EditCarScreen: React.FC = () => {
       <ScrollView contentContainerStyle={[{ paddingTop: insets.top + 8, paddingBottom: TAB_BAR_BOTTOM_OFFSET + 20 }, contentStyle]} keyboardShouldPersistTaps="handled">
         <View style={styles.topBar}>
           <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-            <Ionicons name="chevron-back" size={28} color={theme.accentDark} />
+            <Ionicons name="chevron-back" size={28} color={theme.text} />
           </TouchableOpacity>
           <Text style={styles.topTitle}>Editar carro</Text>
           <View style={{ width: 36 }} />
@@ -128,7 +128,7 @@ export const EditCarScreen: React.FC = () => {
             <Image source={{ uri: displayPhoto }} style={styles.photo} />
           ) : (
             <>
-              <Ionicons name="camera-outline" size={28} color={theme.accentDark} />
+              <Ionicons name="camera-outline" size={28} color={theme.text} />
               <Text style={styles.photoHint}>Adicionar foto</Text>
             </>
           )}
@@ -171,8 +171,8 @@ export const EditCarScreen: React.FC = () => {
               <View key={m.shareId}>
                 {idx > 0 && <View style={styles.sep} />}
                 <View style={styles.memberRow}>
-                  <View style={[styles.memberAvatar, { backgroundColor: theme.accent + '30' }]}>
-                    <Ionicons name="person" size={13} color={theme.accentDark} />
+                  <View style={[styles.memberAvatar, { backgroundColor: theme.primary + '30' }]}>
+                    <Ionicons name="person" size={13} color={theme.text} />
                   </View>
                   <Text style={styles.memberUsername}>@{m.username}</Text>
                   <Text style={styles.memberPerm}>{m.permission === 'edit' ? 'editar' : 'ver'}</Text>
@@ -183,7 +183,7 @@ export const EditCarScreen: React.FC = () => {
         )}
 
         <TouchableOpacity style={[styles.saveBtn, saving && { opacity: 0.6 }]} onPress={save} disabled={saving}>
-          {saving ? <ActivityIndicator color="#000" /> : <Text style={styles.saveBtnText}>Salvar</Text>}
+          {saving ? <ActivityIndicator color={theme.onPrimary} /> : <Text style={styles.saveBtnText}>Salvar</Text>}
         </TouchableOpacity>
 
         <TouchableOpacity style={styles.deleteBtn} onPress={remove}>
@@ -200,28 +200,28 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center' },
   topBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, marginBottom: 12 },
   backBtn: { padding: 4 },
-  topTitle: { flex: 1, fontSize: 20, fontWeight: '800', color: theme.text, textAlign: 'center' },
+  topTitle: { flex: 1, fontSize: 28, fontWeight: '800', color: theme.text, textAlign: 'left', letterSpacing: -0.5 },
   photoBox: {
     height: 130, marginHorizontal: 16, marginBottom: 12, borderRadius: 24,
-    backgroundColor: theme.accentSubtle, borderWidth: 1.5, borderColor: theme.accentBorder,
+    backgroundColor: theme.cardElevated, borderWidth: 1.5, borderColor: theme.border,
     borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center', gap: 6, overflow: 'hidden',
   },
   photo: { width: '100%', height: '100%' },
-  photoHint: { fontSize: 13, color: theme.accentDark, fontWeight: '600' },
-  card: { marginHorizontal: 16, marginBottom: 12, backgroundColor: theme.card, borderRadius: 24, overflow: 'hidden', ...theme.shadow },
+  photoHint: { fontSize: 13, color: theme.text, fontWeight: '600' },
+  card: { marginHorizontal: 16, marginBottom: 12, backgroundColor: theme.card, borderRadius: 24, overflow: 'hidden' },
   input: { fontSize: 16, color: theme.text, paddingHorizontal: 16, paddingVertical: 14 },
   sep: { height: StyleSheet.hairlineWidth, backgroundColor: theme.separator, marginHorizontal: 16 },
   sectionHeader: { fontSize: 12, fontWeight: '700', color: theme.textSecondary, marginHorizontal: 20, marginBottom: 6, letterSpacing: 0.5 },
   fieldRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, gap: 12 },
   fieldLabel: { fontSize: 14, color: theme.text, fontWeight: '500' },
   inlineInput: { fontSize: 16, color: theme.text, paddingVertical: 14, minWidth: 110, textAlign: 'right' },
-  saveBtn: { marginHorizontal: 16, backgroundColor: theme.accent, borderRadius: 24, paddingVertical: 16, alignItems: 'center', ...theme.shadowMd },
-  saveBtnText: { fontSize: 16, fontWeight: '800', color: '#000' },
-  deleteBtn: { flexDirection: 'row', gap: 6, alignSelf: 'center', alignItems: 'center', marginTop: 18, paddingHorizontal: 18, paddingVertical: 10, borderRadius: 12, backgroundColor: theme.spend + '14' },
+  saveBtn: { marginHorizontal: 16, backgroundColor: theme.primary, borderRadius: 999, paddingVertical: 16, alignItems: 'center' },
+  saveBtnText: { fontSize: 16, fontWeight: '800', color: theme.onPrimary },
+  deleteBtn: { flexDirection: 'row', gap: 6, alignSelf: 'center', alignItems: 'center', marginTop: 18, paddingHorizontal: 18, paddingVertical: 10, borderRadius: 16, backgroundColor: theme.spend + '14' },
   deleteBtnText: { fontSize: 14, fontWeight: '700', color: theme.spend },
   membersTitle: { fontSize: 11, fontWeight: '700', letterSpacing: 0.5, color: theme.textSecondary, textTransform: 'uppercase', margin: 16, marginBottom: 8 },
   memberRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingHorizontal: 16 },
-  memberAvatar: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  memberAvatar: { width: 28, height: 28, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   memberUsername: { fontSize: 14, fontWeight: '600', color: theme.text, flex: 1 },
   memberPerm: { fontSize: 12, fontWeight: '600', color: theme.textSecondary },
 });

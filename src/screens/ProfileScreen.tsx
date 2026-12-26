@@ -72,7 +72,7 @@ export const ProfileScreen: React.FC = () => {
       <ScrollView contentContainerStyle={[{ paddingBottom: TAB_BAR_BOTTOM_OFFSET + 20 }, contentStyle]}>
         <View style={styles.heroCard}>
           <View style={styles.heroIcon}>
-            <Ionicons name="car-sport" size={32} color={theme.accentDark} />
+            <Ionicons name="car-sport" size={32} color={theme.text} />
           </View>
           <Text style={styles.heroTitle}>CarLoan</Text>
           {username && <Text style={styles.heroUser}>@{username}</Text>}
@@ -86,8 +86,8 @@ export const ProfileScreen: React.FC = () => {
         <Text style={styles.sectionHeader}>PERSONALIZAÇÃO</Text>
         <View style={styles.card}>
           <ActionRow
-            icon="color-palette-outline" iconColor={theme.accentDark}
-            title="Aparência" subtitle="Tema, cor de destaque e fundo"
+            icon="color-palette-outline" iconColor={theme.text}
+            title="Visual" subtitle="Tema escuro, monocromático"
             onPress={() => setShowAppearance(true)}
           />
         </View>
@@ -95,7 +95,7 @@ export const ProfileScreen: React.FC = () => {
         <Text style={styles.sectionHeader}>DADOS</Text>
         <View style={styles.card}>
           <ActionRow
-            icon="share-outline" iconColor={theme.orange}
+            icon="share-outline" iconColor={theme.text}
             title="Exportar dados" subtitle="Gera um JSON com todos os financiamentos"
             onPress={handleExport}
           />
@@ -104,7 +104,7 @@ export const ProfileScreen: React.FC = () => {
             icon="download-outline" iconColor="#8B5CF6"
             title="Importar dados"
             subtitle={importMsg ?? 'Importar um JSON exportado pelo app'}
-            subtitleColor={importMsg ? '#22C55E' : undefined}
+            subtitleColor={importMsg ? '#30D158' : undefined}
             onPress={handleImport}
           />
         </View>
@@ -139,7 +139,7 @@ export const ProfileScreen: React.FC = () => {
       <Modal visible={showAppearance} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setShowAppearance(false)}>
         <View style={{ flex: 1, backgroundColor: theme.bg }}>
           <View style={[styles.card, { margin: 0, borderRadius: 0, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16, paddingTop: 20, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: theme.border }]}>
-            <Text style={{ fontSize: 17, fontWeight: '800', color: theme.text, flex: 1 }}>Aparência</Text>
+            <Text style={{ fontSize: 28, fontWeight: '800', letterSpacing: -0.5, color: theme.text, flex: 1 }}>Visual</Text>
             <TouchableOpacity onPress={() => setShowAppearance(false)}>
               <Ionicons name="close" size={24} color={theme.textSecondary} />
             </TouchableOpacity>
@@ -194,33 +194,33 @@ const ActionRow: React.FC<{
 
 const makeStyles = (theme: Theme) => StyleSheet.create({
   container: { flex: 1, backgroundColor: theme.bg },
-  heroCard: { margin: 16, padding: 24, backgroundColor: theme.card, borderRadius: 20, alignItems: 'center', gap: 8, ...theme.shadowMd },
-  heroIcon: { width: 72, height: 72, borderRadius: 36, backgroundColor: theme.accentSubtle, alignItems: 'center', justifyContent: 'center' },
+  heroCard: { margin: 16, padding: 24, backgroundColor: theme.card, borderRadius: 24, alignItems: 'center', gap: 8 },
+  heroIcon: { width: 72, height: 72, borderRadius: 36, backgroundColor: theme.cardElevated, alignItems: 'center', justifyContent: 'center' },
   heroTitle: { fontSize: 22, fontWeight: '800', color: theme.text },
-  heroUser: { fontSize: 14, fontWeight: '700', color: theme.accentDark },
+  heroUser: { fontSize: 14, fontWeight: '700', color: theme.text },
   heroSub: { fontSize: 14, color: theme.textSecondary },
-  logoutBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4, paddingHorizontal: 14, paddingVertical: 7, backgroundColor: theme.spend + '14', borderRadius: 20 },
+  logoutBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4, paddingHorizontal: 14, paddingVertical: 7, backgroundColor: theme.spend + '14', borderRadius: 24 },
   logoutText: { fontSize: 14, fontWeight: '700', color: theme.spend },
   sectionHeader: { fontSize: 12, fontWeight: '700', color: theme.textSecondary, marginHorizontal: 16, marginTop: 20, marginBottom: 8, letterSpacing: 0.5 },
-  card: { marginHorizontal: 16, backgroundColor: theme.card, borderRadius: 24, overflow: 'hidden', ...theme.shadow },
+  card: { marginHorizontal: 16, backgroundColor: theme.card, borderRadius: 24, overflow: 'hidden' },
   sep: { height: StyleSheet.hairlineWidth, backgroundColor: theme.separator, marginHorizontal: 16 },
   actionRow: { flexDirection: 'row', alignItems: 'center', padding: 14, gap: 12 },
-  actionIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  actionIcon: { width: 40, height: 40, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   actionTitle: { fontSize: 15, fontWeight: '600', color: theme.text },
   actionSub: { fontSize: 12, color: theme.textSecondary },
   emptyCard: { padding: 20, textAlign: 'center', color: theme.textSecondary, fontSize: 14 },
   pendingName: { fontSize: 15, fontWeight: '600', color: theme.text },
   pendingMeta: { fontSize: 12, color: theme.textSecondary },
   pendingRow: { flexDirection: 'row', alignItems: 'center', padding: 14, gap: 12 },
-  approveBtn: { paddingHorizontal: 16, paddingVertical: 7, backgroundColor: theme.accentSubtle, borderRadius: 20, borderWidth: 1, borderColor: theme.accentBorder },
-  approveBtnText: { fontSize: 13, fontWeight: '700', color: theme.accentDark },
+  approveBtn: { paddingHorizontal: 16, paddingVertical: 7, backgroundColor: theme.cardElevated, borderRadius: 24, borderWidth: 1, borderColor: theme.border },
+  approveBtnText: { fontSize: 13, fontWeight: '700', color: theme.text },
   modalOverlay: { flex: 1, backgroundColor: '#00000070', alignItems: 'center', justifyContent: 'center', padding: 32 },
-  logoutModal: { width: '100%', maxWidth: 400, backgroundColor: theme.card, borderRadius: 20, padding: 24, gap: 12 },
+  logoutModal: { width: '100%', maxWidth: 400, backgroundColor: theme.card, borderRadius: 24, padding: 24, gap: 12 },
   logoutModalTitle: { fontSize: 18, fontWeight: '800', color: theme.text },
   logoutModalSub: { fontSize: 14, color: theme.textSecondary },
   logoutModalBtns: { flexDirection: 'row', justifyContent: 'flex-end', gap: 12, marginTop: 4 },
-  logoutModalCancel: { paddingHorizontal: 18, paddingVertical: 10, borderRadius: 12, backgroundColor: theme.bg },
+  logoutModalCancel: { paddingHorizontal: 18, paddingVertical: 10, borderRadius: 16, backgroundColor: theme.bg },
   logoutModalCancelText: { fontSize: 15, fontWeight: '600', color: theme.textSecondary },
-  logoutModalConfirm: { paddingHorizontal: 18, paddingVertical: 10, borderRadius: 12, backgroundColor: theme.spend + '18' },
+  logoutModalConfirm: { paddingHorizontal: 18, paddingVertical: 10, borderRadius: 16, backgroundColor: theme.spend + '18' },
   logoutModalConfirmText: { fontSize: 15, fontWeight: '700', color: theme.spend },
 });

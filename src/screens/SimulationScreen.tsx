@@ -41,7 +41,7 @@ export const SimulationScreen: React.FC = () => {
   if (loading || !financing) {
     return (
       <View style={[styles.container, styles.center]}>
-        <ActivityIndicator size="large" color={theme.accentDark} />
+        <ActivityIndicator size="large" color={theme.text} />
       </View>
     );
   }
@@ -83,7 +83,7 @@ export const SimulationScreen: React.FC = () => {
       <ScrollView contentContainerStyle={[{ paddingTop: insets.top + 8, paddingBottom: TAB_BAR_BOTTOM_OFFSET + 20 }, contentStyle]}>
         <View style={styles.topBar}>
           <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-            <Ionicons name="chevron-back" size={28} color={theme.accentDark} />
+            <Ionicons name="chevron-back" size={28} color={theme.text} />
           </TouchableOpacity>
           <Text style={styles.topTitle}>Antecipação</Text>
           <View style={{ width: 36 }} />
@@ -123,13 +123,13 @@ export const SimulationScreen: React.FC = () => {
                 {result.reduceTerm.newPayoffDate && (
                   <Row label="Quitação em" value={formatDate(result.reduceTerm.newPayoffDate)} theme={theme} />
                 )}
-                <Row label="Juros economizados" value={formatBRL(result.reduceTerm.totalInterestSaved)} theme={theme} color="#22C55E" />
+                <Row label="Juros economizados" value={formatBRL(result.reduceTerm.totalInterestSaved)} theme={theme} color="#30D158" />
               </>
             ) : (
               <>
                 <Row label="Nova prestação" value={formatBRL(result.reduceMonthly.newMonthlyPayment)} theme={theme} />
                 <Row label="Economia por mês" value={formatBRL(result.reduceMonthly.savingPerMonth)} theme={theme} />
-                <Row label="Juros economizados" value={formatBRL(result.reduceMonthly.totalInterestSaved)} theme={theme} color="#22C55E" />
+                <Row label="Juros economizados" value={formatBRL(result.reduceMonthly.totalInterestSaved)} theme={theme} color="#30D158" />
               </>
             )}
           </View>
@@ -144,14 +144,14 @@ export const SimulationScreen: React.FC = () => {
               <View key={i.id}>
                 {idx > 0 && <View style={styles.sep} />}
                 <TouchableOpacity
-                  style={[styles.instRow, isSelected && { backgroundColor: theme.accentSubtle }]}
+                  style={[styles.instRow, isSelected && { backgroundColor: theme.cardElevated }]}
                   onPress={() => toggle(i.number)}
                   activeOpacity={0.7}
                 >
                   <Ionicons
                     name={isSelected ? 'checkmark-circle' : 'ellipse-outline'}
                     size={22}
-                    color={isSelected ? theme.accentDark : theme.textTertiary}
+                    color={isSelected ? theme.text : theme.textTertiary}
                   />
                   <View style={{ flex: 1 }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -190,20 +190,20 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center' },
   topBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, marginBottom: 8 },
   backBtn: { padding: 4 },
-  topTitle: { flex: 1, fontSize: 20, fontWeight: '800', color: theme.text, textAlign: 'center' },
+  topTitle: { flex: 1, fontSize: 28, fontWeight: '800', color: theme.text, textAlign: 'left', letterSpacing: -0.5 },
   presets: { gap: 8, paddingHorizontal: 16, paddingBottom: 12 },
-  presetChip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 18, backgroundColor: theme.card, ...theme.shadow },
-  presetText: { fontSize: 13, fontWeight: '600', color: theme.accentDark },
+  presetChip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 24, backgroundColor: theme.card },
+  presetText: { fontSize: 13, fontWeight: '600', color: theme.text },
   segControl: {
     flexDirection: 'row', marginHorizontal: 16, marginBottom: 12, backgroundColor: theme.card,
-    borderRadius: 12, overflow: 'hidden', ...theme.shadow,
+    borderRadius: 999, overflow: 'hidden',
   },
   seg: { flex: 1, paddingVertical: 11, alignItems: 'center' },
-  segActive: { backgroundColor: theme.accent },
+  segActive: { backgroundColor: theme.primary },
   segText: { fontSize: 13, fontWeight: '600', color: theme.textSecondary },
-  segTextActive: { color: '#000', fontWeight: '700' },
-  card: { marginHorizontal: 16, marginBottom: 12, backgroundColor: theme.card, borderRadius: 24, overflow: 'hidden', ...theme.shadow },
-  resultCard: { padding: 16, borderWidth: 1.5, borderColor: theme.accentBorder },
+  segTextActive: { color: theme.onPrimary, fontWeight: '700' },
+  card: { marginHorizontal: 16, marginBottom: 12, backgroundColor: theme.card, borderRadius: 24, overflow: 'hidden' },
+  resultCard: { padding: 16, borderWidth: 1.5, borderColor: theme.border },
   resultSep: { height: StyleSheet.hairlineWidth, backgroundColor: theme.separator, marginVertical: 6 },
   sectionHeader: { fontSize: 12, fontWeight: '700', color: theme.textSecondary, marginHorizontal: 16, marginBottom: 8, letterSpacing: 0.5 },
   sep: { height: StyleSheet.hairlineWidth, backgroundColor: theme.separator, marginHorizontal: 16 },

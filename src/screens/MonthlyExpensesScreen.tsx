@@ -48,14 +48,14 @@ export const MonthlyExpensesScreen: React.FC = () => {
     <View style={styles.container}>
       <View style={[styles.topBar, { paddingTop: insets.top + 4 }]}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Ionicons name="chevron-back" size={28} color={theme.accentDark} />
+          <Ionicons name="chevron-back" size={28} color={theme.text} />
         </TouchableOpacity>
         <Text style={styles.topTitle}>Gastos mensais</Text>
         <View style={{ width: 36 }} />
       </View>
 
       {loading ? (
-        <View style={[styles.center, { flex: 1 }]}><ActivityIndicator size="large" color={theme.accentDark} /></View>
+        <View style={[styles.center, { flex: 1 }]}><ActivityIndicator size="large" color={theme.text} /></View>
       ) : (
         <ScrollView contentContainerStyle={[{ paddingTop: 12, paddingBottom: TAB_BAR_BOTTOM_OFFSET + 80 }, contentStyle]}>
           {items.length === 0 ? (
@@ -89,7 +89,7 @@ export const MonthlyExpensesScreen: React.FC = () => {
 
       {!readOnly && (
         <TouchableOpacity style={[styles.fab, { bottom: TAB_BAR_BOTTOM_OFFSET + 16 }]} onPress={() => setShowSheet(true)} activeOpacity={0.85}>
-          <Ionicons name="add" size={30} color="#000" />
+          <Ionicons name="add" size={30} color={theme.onPrimary} />
         </TouchableOpacity>
       )}
 
@@ -101,22 +101,22 @@ export const MonthlyExpensesScreen: React.FC = () => {
 const makeStyles = (theme: Theme) => StyleSheet.create({
   container: { flex: 1, backgroundColor: theme.bg },
   center: { alignItems: 'center', justifyContent: 'center' },
-  topBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingBottom: 10, backgroundColor: theme.bg, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: theme.border },
+  topBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingBottom: 10, backgroundColor: theme.bg, },
   backBtn: { padding: 4 },
-  topTitle: { flex: 1, fontSize: 20, fontWeight: '800', color: theme.text, textAlign: 'center' },
+  topTitle: { flex: 1, fontSize: 28, fontWeight: '800', color: theme.text, textAlign: 'left', letterSpacing: -0.5 },
   empty: { alignItems: 'center', gap: 10, marginTop: 80, paddingHorizontal: 40 },
   emptyTitle: { fontSize: 18, fontWeight: '700', color: theme.text },
   emptySub: { fontSize: 14, color: theme.textSecondary, textAlign: 'center', lineHeight: 20 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: 16, marginBottom: 10, backgroundColor: theme.card, borderRadius: 14, padding: 14, ...theme.shadow },
-  bullet: { width: 8, height: 8, borderRadius: 4, backgroundColor: theme.accentDark },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: 16, marginBottom: 10, backgroundColor: theme.card, borderRadius: 20, padding: 14 },
+  bullet: { width: 8, height: 8, borderRadius: 4, backgroundColor: theme.text },
   rowName: { flex: 1, fontSize: 15, fontWeight: '700', color: theme.text },
   rowValue: { fontSize: 15, fontWeight: '800', color: theme.text },
   removeBtn: { padding: 2 },
   totalRow: { flexDirection: 'row', justifyContent: 'space-between', marginHorizontal: 16, marginTop: 6, paddingHorizontal: 4 },
   totalLabel: { fontSize: 14, fontWeight: '700', color: theme.textSecondary },
-  totalValue: { fontSize: 16, fontWeight: '900', color: theme.text },
+  totalValue: { fontSize: 16, fontWeight: '800', color: theme.text },
   fab: {
     position: 'absolute', right: 20, width: 58, height: 58, borderRadius: 29,
-    backgroundColor: theme.accent, alignItems: 'center', justifyContent: 'center', ...theme.shadowLg,
+    backgroundColor: theme.primary, alignItems: 'center', justifyContent: 'center',
   },
 });

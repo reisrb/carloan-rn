@@ -81,7 +81,7 @@ export const AuthScreen: React.FC = () => {
     return (
       <View style={styles.container}>
         <View style={styles.successBox}>
-          <ActivityIndicator size="large" color={theme.accentDark} style={{ marginBottom: 8 }} />
+          <ActivityIndicator size="large" color={theme.text} style={{ marginBottom: 8 }} />
           <Text style={styles.successTitle}>Aguardando aprovação</Text>
           <Text style={styles.successText}>
             Estamos aumentando o limite da nossa base. Aguarde a aprovação de um administrador.
@@ -101,7 +101,7 @@ export const AuthScreen: React.FC = () => {
     return (
       <View style={styles.container}>
         <View style={styles.successBox}>
-          <Ionicons name="checkmark-circle" size={64} color={theme.accentDark} />
+          <Ionicons name="checkmark-circle" size={64} color={theme.text} />
           <Text style={styles.successTitle}>Conta aprovada!</Text>
           <Text style={styles.successText}>
             Sua conta foi aprovada. Você já pode entrar no app.
@@ -121,9 +121,9 @@ export const AuthScreen: React.FC = () => {
     >
       <ScrollView contentContainerStyle={[styles.inner, contentStyle]} keyboardShouldPersistTaps="handled">
         <View style={styles.logoBox}>
-          <Text style={styles.logoEmoji}>🚗</Text>
+          <View style={styles.logoCircle}><Ionicons name="car-sport" size={30} color={theme.onPrimary} /></View>
           <Text style={styles.logoTitle}>CarLoan</Text>
-          <Text style={styles.logoSub}>Gestão de financiamento de veículos</Text>
+          <Text style={styles.logoSub}>Seu carro em dia, sem surpresas</Text>
         </View>
 
         <View style={styles.card}>
@@ -221,29 +221,29 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   container: { flex: 1, backgroundColor: theme.bg },
   inner: { flexGrow: 1, padding: 24, justifyContent: 'center', gap: 16 },
   logoBox: { alignItems: 'center', gap: 6, marginBottom: 16 },
-  logoEmoji: { fontSize: 52 },
-  logoTitle: { fontSize: 40, fontWeight: '900', letterSpacing: -0.8, color: theme.text },
+  logoCircle: { width: 64, height: 64, borderRadius: 32, backgroundColor: theme.primary, alignItems: 'center', justifyContent: 'center' },
+  logoTitle: { fontSize: 40, fontWeight: '800', letterSpacing: -0.8, color: theme.text },
   logoSub: { fontSize: 14, color: theme.textSecondary },
-  card: { backgroundColor: theme.card, borderRadius: 28, overflow: 'hidden', ...theme.shadowMd },
+  card: { backgroundColor: theme.card, borderRadius: 28, overflow: 'hidden' },
   segControl: { flexDirection: 'row', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.border },
   seg: { flex: 1, paddingVertical: 14, alignItems: 'center' },
-  segActive: { borderBottomWidth: 2, borderBottomColor: theme.accentDark },
+  segActive: { borderBottomWidth: 2, borderBottomColor: theme.text },
   segText: { fontSize: 15, fontWeight: '600', color: theme.textSecondary },
-  segTextActive: { color: theme.accentDark },
+  segTextActive: { color: theme.text },
   fields: { paddingVertical: 4 },
   input: { fontSize: 16, color: theme.text, paddingHorizontal: 20, paddingVertical: 16 },
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: theme.separator, marginHorizontal: 16 },
-  btn: { backgroundColor: theme.primary, borderRadius: 18, paddingVertical: 17, alignItems: 'center', ...theme.shadowMd },
+  btn: { backgroundColor: theme.primary, borderRadius: 24, paddingVertical: 17, alignItems: 'center' },
   btnDisabled: { opacity: 0.6 },
   btnText: { fontSize: 17, fontWeight: '800', color: theme.onPrimary },
   hint: { textAlign: 'center', fontSize: 14, color: theme.textSecondary },
-  hintLink: { color: theme.accentDark, fontWeight: '700' },
-  errorBox: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, backgroundColor: 'rgba(229,62,62,0.08)', borderRadius: 12, padding: 12 },
-  errorText: { flex: 1, fontSize: 14, color: '#e53e3e', lineHeight: 20 },
+  hintLink: { color: theme.text, fontWeight: '700' },
+  errorBox: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, backgroundColor: 'rgba(255,59,48,0.12)', borderRadius: 16, padding: 12 },
+  errorText: { flex: 1, fontSize: 14, color: '#FF3B30', lineHeight: 20 },
   successBox: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 16 },
   successTitle: { fontSize: 24, fontWeight: '800', color: theme.text },
   successText: { fontSize: 15, color: theme.textSecondary, textAlign: 'center', lineHeight: 22 },
   successSub: { fontSize: 13, color: theme.textSecondary, textAlign: 'center', lineHeight: 20 },
-  backBtn: { marginTop: 8, backgroundColor: theme.primary, borderRadius: 14, paddingHorizontal: 28, paddingVertical: 14 },
+  backBtn: { marginTop: 8, backgroundColor: theme.primary, borderRadius: 20, paddingHorizontal: 28, paddingVertical: 14 },
   backBtnText: { fontSize: 16, fontWeight: '800', color: theme.onPrimary },
 });

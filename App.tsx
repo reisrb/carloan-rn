@@ -44,7 +44,7 @@ function Inner() {
   if (session === undefined) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator size="large" color={theme.accentDark} />
+        <ActivityIndicator size="large" color={theme.text} />
       </View>
     );
   }
@@ -52,7 +52,7 @@ function Inner() {
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: theme.bg }}>
       <SafeAreaProvider>
-        <StatusBar style="auto" />
+        <StatusBar style="light" />
         {session ? <AppNavigator /> : <AuthScreen />}
         <InstallBanner />
       </SafeAreaProvider>

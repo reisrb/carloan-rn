@@ -28,7 +28,7 @@ export const FinancingScreen: React.FC = () => {
   if (loading || !car) {
     return (
       <View style={[styles.container, styles.center]}>
-        <ActivityIndicator size="large" color={theme.accentDark} />
+        <ActivityIndicator size="large" color={theme.text} />
       </View>
     );
   }
@@ -97,8 +97,8 @@ export const FinancingScreen: React.FC = () => {
           {car.vehicleValue > 0 && <Row label="Valor do veículo" value={formatBRL(car.vehicleValue)} theme={theme} />}
           {car.bank ? <Row label="Banco" value={car.bank} theme={theme} /> : null}
           <Row label="Custo total" value={formatBRL(paidTotal + remainingTotal)} theme={theme} />
-          <Row label="Pago" value={formatBRL(paidTotal)} theme={theme} color="#22C55E" />
-          <Row label="Restante" value={formatBRL(remainingTotal)} theme={theme} color={theme.orange} />
+          <Row label="Pago" value={formatBRL(paidTotal)} theme={theme} color="#30D158" />
+          <Row label="Restante" value={formatBRL(remainingTotal)} theme={theme} color={theme.text} />
         </View>
 
         {featured && (
@@ -122,8 +122,8 @@ export const FinancingScreen: React.FC = () => {
 
         {!featured && (
           <View style={[styles.card, styles.doneCard]}>
-            <Ionicons name="trophy" size={36} color={theme.orange} />
-            <Text style={styles.doneTitle}>Financiamento quitado! 🎉</Text>
+            <Ionicons name="trophy" size={36} color={theme.text} />
+            <Text style={styles.doneTitle}>Financiamento quitado!</Text>
           </View>
         )}
 
@@ -164,7 +164,7 @@ const NavRow: React.FC<{
   styles: ReturnType<typeof makeStyles>;
 }> = ({ icon, label, onPress, theme, styles }) => (
   <TouchableOpacity style={styles.navRow} onPress={onPress} activeOpacity={0.7}>
-    <Ionicons name={icon} size={20} color={theme.accentDark} />
+    <Ionicons name={icon} size={20} color={theme.text} />
     <Text style={styles.navRowText}>{label}</Text>
     <Ionicons name="chevron-forward" size={16} color={theme.textTertiary} />
   </TouchableOpacity>
@@ -175,24 +175,24 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center', gap: 10, paddingHorizontal: 40 },
   emptyTitle: { fontSize: 18, fontWeight: '700', color: theme.text, marginTop: 4 },
   emptySub: { fontSize: 14, color: theme.textSecondary, textAlign: 'center', lineHeight: 20 },
-  emptyBtn: { marginTop: 12, backgroundColor: theme.accent, borderRadius: 14, paddingHorizontal: 24, paddingVertical: 13, ...theme.shadowMd },
-  emptyBtnText: { fontSize: 15, fontWeight: '800', color: '#000' },
-  card: { marginHorizontal: 16, marginBottom: 12, backgroundColor: theme.card, borderRadius: 24, padding: 16, ...theme.shadow },
+  emptyBtn: { marginTop: 12, backgroundColor: theme.primary, borderRadius: 999, paddingHorizontal: 24, paddingVertical: 13 },
+  emptyBtnText: { fontSize: 15, fontWeight: '800', color: theme.onPrimary },
+  card: { marginHorizontal: 16, marginBottom: 12, backgroundColor: theme.card, borderRadius: 24, padding: 16 },
   progressHeader: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10 },
   progressLabel: { fontSize: 14, fontWeight: '600', color: theme.text },
-  progressPct: { fontSize: 14, fontWeight: '800', color: theme.accentDark },
+  progressPct: { fontSize: 14, fontWeight: '800', color: theme.text },
   progressBar: { height: 8, borderRadius: 4, backgroundColor: theme.separator, overflow: 'hidden' },
-  progressFill: { height: '100%', borderRadius: 4, backgroundColor: theme.accentDark },
+  progressFill: { height: '100%', borderRadius: 4, backgroundColor: theme.text },
   sep: { height: StyleSheet.hairlineWidth, backgroundColor: theme.separator },
   quickPay: { alignItems: 'center', gap: 4 },
   quickPayHeader: { flexDirection: 'row', justifyContent: 'space-between', alignSelf: 'stretch', marginBottom: 6 },
-  quickPayBadge: { fontSize: 11, fontWeight: '800', color: theme.accentDark, letterSpacing: 0.5 },
+  quickPayBadge: { fontSize: 11, fontWeight: '800', color: theme.text, letterSpacing: 0.5 },
   quickPayDays: { fontSize: 12, fontWeight: '600', color: theme.textSecondary },
   quickPayTitle: { fontSize: 14, color: theme.textSecondary },
-  quickPayAmount: { fontSize: 30, fontWeight: '900', color: theme.text },
+  quickPayAmount: { fontSize: 30, fontWeight: '800', color: theme.text },
   quickPayDate: { fontSize: 13, color: theme.textSecondary },
-  quickPayBtn: { marginTop: 10, backgroundColor: theme.accent, borderRadius: 14, paddingHorizontal: 32, paddingVertical: 13, ...theme.shadowMd },
-  quickPayBtnText: { fontSize: 15, fontWeight: '800', color: '#000' },
+  quickPayBtn: { marginTop: 10, backgroundColor: theme.primary, borderRadius: 999, paddingHorizontal: 32, paddingVertical: 13 },
+  quickPayBtnText: { fontSize: 15, fontWeight: '800', color: theme.onPrimary },
   doneCard: { alignItems: 'center', gap: 8, paddingVertical: 24 },
   doneTitle: { fontSize: 17, fontWeight: '800', color: theme.text },
   navRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 13 },

@@ -40,7 +40,7 @@ export const ReportScreen: React.FC = () => {
   if (loading || !financing) {
     return (
       <View style={[styles.container, styles.center]}>
-        <ActivityIndicator size="large" color={theme.accentDark} />
+        <ActivityIndicator size="large" color={theme.text} />
       </View>
     );
   }
@@ -135,11 +135,11 @@ export const ReportScreen: React.FC = () => {
       <ScrollView contentContainerStyle={[{ paddingTop: insets.top + 8, paddingBottom: TAB_BAR_BOTTOM_OFFSET + 20 }, contentStyle]}>
         <View style={styles.topBar}>
           <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-            <Ionicons name="chevron-back" size={28} color={theme.accentDark} />
+            <Ionicons name="chevron-back" size={28} color={theme.text} />
           </TouchableOpacity>
           <Text style={styles.topTitle}>Relatório</Text>
           <TouchableOpacity onPress={exportReport} style={styles.exportBtn}>
-            <Ionicons name="share-outline" size={22} color={theme.accentDark} />
+            <Ionicons name="share-outline" size={22} color={theme.text} />
           </TouchableOpacity>
         </View>
 
@@ -147,15 +147,15 @@ export const ReportScreen: React.FC = () => {
           <Text style={styles.carName}>{financing.carName}</Text>
           {financing.bank ? <Text style={styles.bank}>{financing.bank}</Text> : null}
           <View style={styles.statRow}>
-            <Stat label="Pagas" value={`${paid.length}`} color="#22C55E" theme={theme} />
-            <Stat label="Abertas" value={`${open.length}`} color="#60A5FA" theme={theme} />
+            <Stat label="Pagas" value={`${paid.length}`} color="#30D158" theme={theme} />
+            <Stat label="Abertas" value={`${open.length}`} color="#8E8E93" theme={theme} />
             <Stat label="Vencidas" value={`${overdue.length}`} color="#FF3B30" theme={theme} />
           </View>
         </View>
 
         <View style={styles.card}>
-          <Row label="Total pago" value={formatBRL(paidTotal)} theme={theme} color="#22C55E" />
-          <Row label="Total restante" value={formatBRL(remainingTotal)} theme={theme} color={theme.orange} />
+          <Row label="Total pago" value={formatBRL(paidTotal)} theme={theme} color="#30D158" />
+          <Row label="Total restante" value={formatBRL(remainingTotal)} theme={theme} color={theme.text} />
           <Row label="Amortização paga" value={formatBRL(principalPaid)} theme={theme} />
           <Row label="Juros pagos" value={formatBRL(interestPaid)} theme={theme} />
         </View>
@@ -188,7 +188,7 @@ export const ReportScreen: React.FC = () => {
 
 const Stat: React.FC<{ label: string; value: string; color: string; theme: Theme }> = ({ label, value, color, theme }) => (
   <View style={{ flex: 1, alignItems: 'center', gap: 2 }}>
-    <Text style={{ fontSize: 22, fontWeight: '900', color }}>{value}</Text>
+    <Text style={{ fontSize: 22, fontWeight: '800', color }}>{value}</Text>
     <Text style={{ fontSize: 12, color: theme.textSecondary }}>{label}</Text>
   </View>
 );
@@ -205,9 +205,9 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center' },
   topBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, marginBottom: 12 },
   backBtn: { padding: 4 },
-  topTitle: { flex: 1, fontSize: 20, fontWeight: '800', color: theme.text, textAlign: 'center' },
+  topTitle: { flex: 1, fontSize: 28, fontWeight: '800', color: theme.text, textAlign: 'left', letterSpacing: -0.5 },
   exportBtn: { padding: 8 },
-  card: { marginHorizontal: 16, marginBottom: 12, backgroundColor: theme.card, borderRadius: 24, padding: 16, ...theme.shadow },
+  card: { marginHorizontal: 16, marginBottom: 12, backgroundColor: theme.card, borderRadius: 24, padding: 16 },
   carName: { fontSize: 18, fontWeight: '800', color: theme.text },
   bank: { fontSize: 13, color: theme.textSecondary, marginBottom: 8 },
   statRow: { flexDirection: 'row', marginTop: 10 },

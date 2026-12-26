@@ -21,7 +21,7 @@ const kmMask = (t: string): string => {
   return d.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 };
 
-/** Light iOS-style sheet to update the odometer, with -50/+50 km shortcuts. */
+/** Light iOS-style sheet to update the odometer: one direct numeric field. */
 export const UpdateKmSheet: React.FC<Props> = ({ visible, financingId, currentKm, onClose, onSaved }) => {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
@@ -37,10 +37,6 @@ export const UpdateKmSheet: React.FC<Props> = ({ visible, financingId, currentKm
   }, [visible, currentKm, slide]);
 
   const km = kmText ? parseInt(kmText.replace(/\D/g, ''), 10) : null;
-  const bump = (delta: number) => {
-    const base = km ?? currentKm;
-    setKmText(kmMask(String(Math.max(0, base + delta))));
-  };
 
   const save = async () => {
     if (km === null) { showAlert('Erro', 'Informe a quilometragem.'); return; }
@@ -64,24 +60,17 @@ export const UpdateKmSheet: React.FC<Props> = ({ visible, financingId, currentKm
           <View style={styles.handle} />
           <Text style={styles.title}>Atualizar quilometragem</Text>
           <Text style={styles.sub}>Atual: {currentKm.toLocaleString('pt-BR')} km</Text>
-          <View style={styles.row}>
-            <View style={styles.inputWrap}>
-              <TextInput
-                style={styles.input}
-                value={kmText}
-                onChangeText={t => setKmText(kmMask(t))}
-                keyboardType="numeric"
-                placeholder="0"
-                placeholderTextColor="#AEAEB2"
-              />
-              <Text style={styles.unit}>km</Text>
-            </View>
-            <PressableScale onPress={() => bump(-50)} style={styles.bumpBtn}>
-              <Text style={styles.bumpText}>-50 km</Text>
-            </PressableScale>
-            <PressableScale onPress={() => bump(50)} style={[styles.bumpBtn, styles.bumpBtnDark]}>
-              <Text style={[styles.bumpText, { color: '#FFFFFF' }]}>+50 km</Text>
-            </PressableScale>
+          <View style={styles.inputWrap}>
+            <TextInput
+              style={styles.input}
+              value={kmText}
+              onChangeText={t => setKmText(kmMask(t))}
+              keyboardType="numeric"
+              placeholder="0"
+              placeholderTextColor="#AEAEB2"
+              selectTextOnFocus
+            />
+            <Text style={styles.unit}>km</Text>
           </View>
           <PressableScale onPress={save} disabled={saving} style={[styles.saveBtn, saving ? { opacity: 0.6 } : {}]}>
             {saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.saveText}>Salvar nova leitura</Text>}
@@ -98,19 +87,12 @@ const makeStyles = (_theme: Theme) => StyleSheet.create({
   handle: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: '#D8D8DE', marginBottom: 8 },
   title: { fontSize: 19, fontWeight: '800', color: '#111111' },
   sub: { fontSize: 13, color: '#6B6B72', marginBottom: 6 },
-  row: { flexDirection: 'row', gap: 8, alignItems: 'stretch' },
   inputWrap: {
-    flex: 1, flexDirection: 'row', alignItems: 'center', backgroundColor: '#F2F2F7',
+    flexDirection: 'row', alignItems: 'center', backgroundColor: '#F2F2F7',
     borderRadius: 14, paddingHorizontal: 14,
   },
   input: { flex: 1, fontSize: 19, fontWeight: '800', color: '#111111', paddingVertical: 13 },
   unit: { fontSize: 13, color: '#8E8E93', fontWeight: '600' },
-  bumpBtn: {
-    backgroundColor: '#F2F2F7', borderRadius: 14, paddingHorizontal: 12,
-    alignItems: 'center', justifyContent: 'center',
-  },
-  bumpBtnDark: { backgroundColor: '#000000' },
-  bumpText: { fontSize: 14, fontWeight: '800', color: '#111111' },
-  saveBtn: { backgroundColor: '#000000', borderRadius: 24, paddingVertical: 16, alignItems: 'center', marginTop: 8 },
+  saveBtn: { backgroundColor: '#000000', borderRadius: 999, paddingVertical: 16, alignItems: 'center', marginTop: 8 },
   saveText: { fontSize: 16, fontWeight: '800', color: '#FFFFFF' },
 });

@@ -105,7 +105,7 @@ export const AddCarSheet: React.FC<Props> = ({ visible, onClose, onCreated }) =>
               <Image source={{ uri: photoUri }} style={styles.photo} />
             ) : (
               <>
-                <Ionicons name="camera-outline" size={28} color={theme.accentDark} />
+                <Ionicons name="camera-outline" size={28} color={theme.text} />
                 <Text style={styles.photoHint}>Foto do veículo (opcional)</Text>
               </>
             )}
@@ -156,7 +156,7 @@ export const AddCarSheet: React.FC<Props> = ({ visible, onClose, onCreated }) =>
           </View>
 
           <TouchableOpacity style={[styles.saveBtn, saving && { opacity: 0.6 }]} onPress={save} disabled={saving}>
-            {saving ? <ActivityIndicator color="#000" /> : <Text style={styles.saveBtnText}>Adicionar carro</Text>}
+            {saving ? <ActivityIndicator color={theme.onPrimary} /> : <Text style={styles.saveBtnText}>Adicionar carro</Text>}
           </TouchableOpacity>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -167,25 +167,23 @@ export const AddCarSheet: React.FC<Props> = ({ visible, onClose, onCreated }) =>
 const makeStyles = (theme: Theme) => StyleSheet.create({
   header: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-    padding: 16, paddingTop: 20, backgroundColor: theme.card,
-    borderBottomWidth: StyleSheet.hairlineWidth, borderColor: theme.border,
-  },
-  headerTitle: { fontSize: 17, fontWeight: '800', color: theme.text },
+    padding: 16, paddingTop: 20, backgroundColor: theme.bg, },
+  headerTitle: { fontSize: 28, fontWeight: '800', color: theme.text },
   body: { padding: 16, gap: 12, paddingBottom: 40 },
   photoBox: {
-    height: 110, borderRadius: 24, backgroundColor: theme.accentSubtle,
-    borderWidth: 1.5, borderColor: theme.accentBorder, borderStyle: 'dashed',
+    height: 110, borderRadius: 24, backgroundColor: theme.cardElevated,
+    borderWidth: 1.5, borderColor: theme.border, borderStyle: 'dashed',
     alignItems: 'center', justifyContent: 'center', gap: 6, overflow: 'hidden',
   },
   photo: { width: '100%', height: '100%' },
-  photoHint: { fontSize: 13, color: theme.accentDark, fontWeight: '600' },
-  card: { backgroundColor: theme.card, borderRadius: 24, overflow: 'hidden', ...theme.shadow },
+  photoHint: { fontSize: 13, color: theme.text, fontWeight: '600' },
+  card: { backgroundColor: theme.card, borderRadius: 24, overflow: 'hidden' },
   input: { fontSize: 16, color: theme.text, paddingHorizontal: 16, paddingVertical: 14 },
   sep: { height: StyleSheet.hairlineWidth, backgroundColor: theme.separator, marginHorizontal: 16 },
   sectionHeader: { fontSize: 12, fontWeight: '700', color: theme.textSecondary, marginTop: 8, marginBottom: -4, letterSpacing: 0.5 },
   fieldRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, gap: 12 },
   fieldLabel: { fontSize: 14, color: theme.text, fontWeight: '500' },
   inlineInput: { fontSize: 16, color: theme.text, paddingVertical: 14, minWidth: 110, textAlign: 'right' },
-  saveBtn: { backgroundColor: theme.accent, borderRadius: 24, paddingVertical: 16, alignItems: 'center', marginTop: 8, ...theme.shadowMd },
-  saveBtnText: { fontSize: 16, fontWeight: '800', color: '#000' },
+  saveBtn: { backgroundColor: theme.primary, borderRadius: 999, paddingVertical: 16, alignItems: 'center', marginTop: 8 },
+  saveBtnText: { fontSize: 16, fontWeight: '800', color: theme.onPrimary },
 });

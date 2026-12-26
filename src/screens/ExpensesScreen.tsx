@@ -46,7 +46,7 @@ export const ExpensesScreen: React.FC = () => {
   }, [financingId, reload]));
 
   if (loading || !car) {
-    return <View style={[styles.container, styles.center]}><ActivityIndicator size="large" color={theme.accentDark} /></View>;
+    return <View style={[styles.container, styles.center]}><ActivityIndicator size="large" color={theme.text} /></View>;
   }
 
   const installments = car.installments;
@@ -186,7 +186,7 @@ export const ExpensesScreen: React.FC = () => {
           {fuelAvg > 0 && <Row label="Gasolina (média/mês)" value={formatBRL(fuelAvg)} theme={theme} />}
           <View style={styles.sep} />
           <TouchableOpacity style={styles.navRow} activeOpacity={0.7} onPress={() => navigation.navigate('MonthlyExpenses', { financingId, readOnly: readOnly ?? false })}>
-            <Ionicons name="repeat-outline" size={20} color={theme.accentDark} />
+            <Ionicons name="repeat-outline" size={20} color={theme.text} />
             <Text style={styles.navRowText}>Gerenciar gastos mensais</Text>
             <Ionicons name="chevron-forward" size={16} color={theme.textTertiary} />
           </TouchableOpacity>
@@ -226,29 +226,29 @@ const Row: React.FC<{ label: string; value: string; theme: Theme; bold?: boolean
 const makeStyles = (theme: Theme) => StyleSheet.create({
   container: { flex: 1, backgroundColor: theme.bg },
   center: { alignItems: 'center', justifyContent: 'center' },
-  exportBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, alignSelf: 'flex-end', marginHorizontal: 16, marginBottom: 12, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 12, backgroundColor: theme.card, ...theme.shadow },
-  exportText: { fontSize: 14, fontWeight: '700', color: theme.accentDark },
-  card: { marginHorizontal: 16, marginBottom: 12, backgroundColor: theme.card, borderRadius: 24, padding: 18, ...theme.shadow },
+  exportBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, alignSelf: 'flex-end', marginHorizontal: 16, marginBottom: 12, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 16, backgroundColor: theme.card },
+  exportText: { fontSize: 14, fontWeight: '700', color: theme.text },
+  card: { marginHorizontal: 16, marginBottom: 12, backgroundColor: theme.card, borderRadius: 24, padding: 18 },
   topRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 6 },
-  largeTitle: { fontSize: 36, fontWeight: '900', letterSpacing: -0.6, color: theme.text, marginHorizontal: 16 },
+  largeTitle: { fontSize: 36, fontWeight: '800', letterSpacing: -0.6, color: theme.text, marginHorizontal: 16 },
   chipsRow: { gap: 8, paddingHorizontal: 16, paddingVertical: 14 },
   chip: { backgroundColor: theme.card, borderRadius: 999, paddingHorizontal: 16, paddingVertical: 9 },
   chipActive: { backgroundColor: theme.primary },
   chipText: { fontSize: 14, fontWeight: '700', color: theme.textSecondary },
   chipTextActive: { color: theme.onPrimary },
   periodLabel: { fontSize: 12, fontWeight: '800', letterSpacing: 0.6, color: theme.textSecondary },
-  periodValue: { fontSize: 36, fontWeight: '900', letterSpacing: -0.6, color: theme.text, marginTop: 4 },
+  periodValue: { fontSize: 36, fontWeight: '800', letterSpacing: -0.6, color: theme.text, marginTop: 4 },
   chart: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, height: 104, marginTop: 16, marginBottom: 8 },
   chartCol: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', gap: 6, height: '100%' },
   chartBar: { width: 14, borderRadius: 7, backgroundColor: theme.primary },
   chartLabel: { fontSize: 11, color: theme.textSecondary, fontWeight: '600' },
   splitRow: { flexDirection: 'row', gap: 10, marginTop: 12 },
-  splitBox: { flex: 1, backgroundColor: theme.dark ? '#2C2C2E' : '#F2F2F7', borderRadius: 24, padding: 14, gap: 4 },
+  splitBox: { flex: 1, backgroundColor: '#2C2C2E', borderRadius: 24, padding: 14, gap: 4 },
   splitLabel: { fontSize: 13, color: theme.textSecondary, fontWeight: '600' },
-  splitValue: { fontSize: 17, fontWeight: '900', color: theme.text },
+  splitValue: { fontSize: 17, fontWeight: '800', color: theme.text },
   hero: { alignItems: 'center', gap: 4, paddingVertical: 24 },
-  heroLabel: { fontSize: 12, fontWeight: '800', letterSpacing: 0.6, color: theme.accentDark },
-  heroValue: { fontSize: 34, fontWeight: '900', color: theme.text },
+  heroLabel: { fontSize: 12, fontWeight: '800', letterSpacing: 0.6, color: theme.text },
+  heroValue: { fontSize: 34, fontWeight: '800', color: theme.text },
   sectionHeader: { fontSize: 12, fontWeight: '700', color: theme.textSecondary, marginHorizontal: 20, marginBottom: 8, letterSpacing: 0.5 },
   sep: { height: StyleSheet.hairlineWidth, backgroundColor: theme.separator, marginVertical: 4 },
   navRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },

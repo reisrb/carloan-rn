@@ -3,8 +3,8 @@ import { View, Text, StyleSheet } from 'react-native';
 import { InstallmentStatus } from '../types';
 
 export const STATUS_COLORS: Record<InstallmentStatus, string> = {
-  paid: '#22C55E',
-  open: '#60A5FA',
+  paid: '#30D158',
+  open: '#8E8E93',
   overdue: '#FF3B30',
 };
 

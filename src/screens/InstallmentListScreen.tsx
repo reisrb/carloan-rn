@@ -50,7 +50,7 @@ export const InstallmentListScreen: React.FC = () => {
   if (loading) {
     return (
       <View style={[styles.container, styles.center]}>
-        <ActivityIndicator size="large" color={theme.accentDark} />
+        <ActivityIndicator size="large" color={theme.text} />
       </View>
     );
   }
@@ -59,7 +59,7 @@ export const InstallmentListScreen: React.FC = () => {
     <View style={styles.container}>
       <View style={[styles.topBar, { paddingTop: insets.top + 8 }]}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Ionicons name="chevron-back" size={28} color={theme.accentDark} />
+          <Ionicons name="chevron-back" size={28} color={theme.text} />
         </TouchableOpacity>
         <Text style={styles.topTitle}>Parcelas</Text>
         <View style={{ width: 36 }} />
@@ -103,12 +103,12 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center' },
   topBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, marginBottom: 8 },
   backBtn: { padding: 4 },
-  topTitle: { flex: 1, fontSize: 20, fontWeight: '800', color: theme.text, textAlign: 'center' },
+  topTitle: { flex: 1, fontSize: 28, fontWeight: '800', color: theme.text, textAlign: 'left', letterSpacing: -0.5 },
   filters: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, marginBottom: 12 },
-  chip: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 18, backgroundColor: theme.card, ...theme.shadow },
-  chipActive: { backgroundColor: theme.accent },
+  chip: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 999, backgroundColor: theme.card },
+  chipActive: { backgroundColor: theme.primary },
   chipText: { fontSize: 13, fontWeight: '600', color: theme.textSecondary },
-  chipTextActive: { color: '#000' },
-  rowCard: { marginHorizontal: 16, marginBottom: 8, backgroundColor: theme.card, borderRadius: 14, ...theme.shadow },
+  chipTextActive: { color: theme.onPrimary },
+  rowCard: { marginHorizontal: 16, marginBottom: 8, backgroundColor: theme.card, borderRadius: 20 },
   empty: { textAlign: 'center', color: theme.textSecondary, marginTop: 40, fontSize: 14 },
 });

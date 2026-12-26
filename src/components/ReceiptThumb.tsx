@@ -33,7 +33,7 @@ export const ReceiptThumb: React.FC<Props> = ({ path, size = 72, openable = fals
     <Image source={{ uri: url }} style={[styles.thumb, { width: size, height: size }]} />
   ) : (
     <View style={[styles.thumb, styles.placeholder, { width: size, height: size }]}>
-      <ActivityIndicator size="small" color={theme.accentDark} />
+      <ActivityIndicator size="small" color={theme.text} />
     </View>
   );
 
@@ -47,7 +47,7 @@ export const ReceiptThumb: React.FC<Props> = ({ path, size = 72, openable = fals
 };
 
 const makeStyles = (theme: Theme) => StyleSheet.create({
-  thumb: { borderRadius: 12, backgroundColor: theme.separator },
+  thumb: { borderRadius: 16, backgroundColor: theme.separator },
   placeholder: { alignItems: 'center', justifyContent: 'center' },
   badge: { position: 'absolute', bottom: 4, right: 4, backgroundColor: '#00000080', borderRadius: 8, padding: 2 },
 });
