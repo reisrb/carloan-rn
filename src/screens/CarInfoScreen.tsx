@@ -10,6 +10,7 @@ import { useResponsive } from '../hooks/useResponsive';
 import { useCar } from '../contexts/CarContext';
 import { imageService } from '../services/imageService';
 import { fuelService } from '../services/fuelService';
+import { fuelCalculator } from '../services/fuelCalculator';
 import { FuelFillup } from '../types';
 import { RootStackParamList, TAB_BAR_BOTTOM_OFFSET } from '../navigation';
 import { FabPlus, PressableScale, RoadRail, StatusPill } from '../components/ui';
@@ -56,6 +57,8 @@ export const CarInfoScreen: React.FC = () => {
     );
   }
 
+  const lastConsumption = fuelCalculator.lastSegmentStats(fuel);
+
   return (
     <View style={styles.container}>
       <ScrollView contentContainerStyle={[{ paddingTop: 12, paddingBottom: TAB_BAR_BOTTOM_OFFSET + 96 }, contentStyle]}>
@@ -94,6 +97,20 @@ export const CarInfoScreen: React.FC = () => {
                 <Text style={styles.updateKm}>Atualizar km</Text>
               </PressableScale>
             )}
+          </View>
+          <View style={styles.heroSep} />
+          <Text style={styles.kmLabel}>Média de consumo</Text>
+          <View style={styles.kmRow}>
+            <Text style={styles.kmValue}>
+              {lastConsumption != null
+                ? `${lastConsumption.kmL.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} km/L`
+                : '— km/L'}
+            </Text>
+            {lastConsumption != null && lastConsumption.costPerKm > 0 ? (
+              <Text style={styles.consumptionCost}>{formatBRL(lastConsumption.costPerKm)}/km</Text>
+            ) : lastConsumption == null ? (
+              <Text style={styles.consumptionHint}>Sem média ainda</Text>
+            ) : null}
           </View>
         </View>
 
@@ -187,6 +204,8 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   kmRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   kmValue: { fontSize: 36, fontWeight: '800', letterSpacing: -0.6, color: theme.text },
   updateKm: { fontSize: 15, fontWeight: '700', color: theme.text, paddingVertical: 8 },
+  consumptionCost: { fontSize: 15, fontWeight: '700', color: theme.textSecondary },
+  consumptionHint: { fontSize: 14, color: theme.textSecondary },
   roadTitle: { fontSize: 24, fontWeight: '800', letterSpacing: -0.4, color: theme.text, marginHorizontal: 16, marginBottom: 12 },
   roadWrap: { flexDirection: 'row', gap: 12, marginHorizontal: 16, marginBottom: 18 },
   roadCard: { backgroundColor: theme.card, borderRadius: 24, padding: 14, gap: 4 },
