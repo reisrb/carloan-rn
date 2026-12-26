@@ -2,7 +2,7 @@ import React, { useMemo, useRef } from 'react';
 import {
   Animated, Platform, Pressable, StyleSheet, Text, Vibration, View, ViewStyle,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTheme, Theme } from '../theme';
 
 /** Light iOS-like haptic tap without adding a native dependency. */
@@ -47,14 +47,22 @@ export const PressableScale: React.FC<{
   );
 };
 
-/** Floating white/black circular + button, as in the reference. */
-export const FabPlus: React.FC<{ onPress: () => void; bottom: number; icon?: React.ComponentProps<typeof Ionicons>['name'] }> = ({ onPress, bottom, icon = 'add' }) => {
+/** Floating white/black circular button, as in the reference.
+ *  `gasStation` swaps the + for the fuel-pump icon used before the restyle. */
+export const FabPlus: React.FC<{
+  onPress: () => void;
+  bottom: number;
+  icon?: React.ComponentProps<typeof Ionicons>['name'];
+  gasStation?: boolean;
+}> = ({ onPress, bottom, icon = 'add', gasStation }) => {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   return (
     <View style={[styles.fabWrap, { bottom }]}>
-      <PressableScale onPress={onPress} style={styles.fab} accessibilityLabel="Adicionar">
-        <Ionicons name={icon} size={30} color={theme.onPrimary} />
+      <PressableScale onPress={onPress} style={styles.fab} accessibilityLabel={gasStation ? 'Abastecimentos' : 'Adicionar'}>
+        {gasStation
+          ? <MaterialCommunityIcons name="gas-station" size={27} color={theme.onPrimary} />
+          : <Ionicons name={icon} size={30} color={theme.onPrimary} />}
       </PressableScale>
     </View>
   );

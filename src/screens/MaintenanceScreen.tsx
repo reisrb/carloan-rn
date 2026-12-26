@@ -12,7 +12,6 @@ import { ReceiptThumb } from '../components/ReceiptThumb';
 import { ExportSheet } from '../components/ExportSheet';
 import { TAB_BAR_BOTTOM_OFFSET } from '../navigation';
 import { formatDate, daysUntil } from '../utils/date';
-import { showConfirm, showAlert } from '../utils/dialogs';
 import { FabPlus, PressableScale, StatusPill, TopPill, TopPillButton, PillTone } from '../components/ui';
 
 type GroupKey = 'agora' | 'embreve' | 'emdia' | 'semregistro';
@@ -75,13 +74,6 @@ export const MaintenanceScreen: React.FC = () => {
   const openNew = () => { setEditing(null); setForceDone(false); setShowSheet(true); };
   const openEdit = (m: Maintenance) => { if (readOnly) return; setEditing(m); setForceDone(false); setShowSheet(true); };
   const openConclude = (m: Maintenance) => { if (readOnly) return; setEditing(m); setForceDone(true); setShowSheet(true); };
-
-  const remove = (m: Maintenance) => {
-    showConfirm('Excluir manutenção?', `"${m.description}" será removida.`, 'Excluir', async () => {
-      try { await maintenanceService.remove(m.id); load(); }
-      catch (e: any) { showAlert('Erro', e?.message ?? 'Tente novamente'); }
-    });
-  };
 
   const buildHtml = (pending: Maintenance[], done: Maintenance[]): string => {
     const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -207,10 +199,6 @@ export const MaintenanceScreen: React.FC = () => {
                                 <Ionicons name="checkmark-circle-outline" size={16} color={theme.text} />
                                 <Text style={styles.concludeText}>Concluir</Text>
                               </TouchableOpacity>
-                              <TouchableOpacity style={styles.deleteRow} onPress={() => remove(m)}>
-                                <Ionicons name="trash-outline" size={14} color={theme.spend} />
-                                <Text style={styles.deleteText}>Excluir</Text>
-                              </TouchableOpacity>
                             </View>
                           )}
                         </View>
@@ -256,12 +244,6 @@ export const MaintenanceScreen: React.FC = () => {
               <View style={styles.receiptRow}>
                 {m.receiptPaths.map(p => <ReceiptThumb key={p} path={p} size={56} openable />)}
               </View>
-            )}
-            {!readOnly && (
-              <TouchableOpacity style={styles.deleteRow} onPress={() => remove(m)}>
-                <Ionicons name="trash-outline" size={14} color={theme.spend} />
-                <Text style={styles.deleteText}>Excluir</Text>
-              </TouchableOpacity>
             )}
           </TouchableOpacity>
         ))}
@@ -330,6 +312,4 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   pendingActions: { flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 12 },
   concludeBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 16, backgroundColor: theme.cardElevated },
   concludeText: { fontSize: 13, fontWeight: '700', color: theme.text },
-  deleteRow: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', marginTop: 10 },
-  deleteText: { fontSize: 13, fontWeight: '600', color: theme.spend },
 });

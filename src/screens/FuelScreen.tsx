@@ -12,7 +12,6 @@ import { fuelCalculator } from '../services/fuelCalculator';
 import { AddFuelSheet } from '../components/AddFuelSheet';
 import { RootStackParamList, TAB_BAR_BOTTOM_OFFSET } from '../navigation';
 import { formatDate } from '../utils/date';
-import { showConfirm, showAlert } from '../utils/dialogs';
 import { FabPlus, PressableScale, RoadRail, StatusPill } from '../components/ui';
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
@@ -47,12 +46,6 @@ export const FuelScreen: React.FC = () => {
   }, [financingId]);
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
-
-  const remove = (f: FuelFillup) => {
-    showConfirm('Excluir abastecimento?', `${formatBRL(f.totalValue)} será removido.`, 'Excluir', async () => {
-      try { await fuelService.remove(f.id); load(); } catch (e: any) { showAlert('Erro', e?.message ?? 'Tente novamente'); }
-    });
-  };
 
   const stats = useMemo(() => fuelCalculator.tripStats(items), [items]);
   const statsMap = useMemo(() => fuelCalculator.statsByEntry(items), [items]);
@@ -126,11 +119,6 @@ export const FuelScreen: React.FC = () => {
                     {[f.flag, f.fuelType, f.local, f.date != null ? formatDate(f.date) : null, f.liters != null ? `${f.liters.toLocaleString('pt-BR', { maximumFractionDigits: 3 })} L` : null, f.km != null ? `${f.km.toLocaleString('pt-BR')} km` : null].filter(Boolean).join(' · ') || '—'}
                   </Text>
                 </View>
-                {!readOnly && (
-                  <TouchableOpacity onPress={() => remove(f)} style={styles.removeBtn}>
-                    <Ionicons name="close-circle" size={18} color={theme.textSecondary} />
-                  </TouchableOpacity>
-                )}
               </PressableScale>
                   ))}
                 </View>
@@ -245,7 +233,7 @@ export const FuelScreen: React.FC = () => {
       )}
 
       {!readOnly && view === 'list' && (
-        <FabPlus bottom={TAB_BAR_BOTTOM_OFFSET + 16} onPress={() => { setEditing(null); setShowSheet(true); }} />
+        <FabPlus gasStation bottom={TAB_BAR_BOTTOM_OFFSET + 16} onPress={() => { setEditing(null); setShowSheet(true); }} />
       )}
 
       <AddFuelSheet
@@ -314,7 +302,6 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   rowCost: { fontSize: 12, fontWeight: '600', color: theme.textSecondary },
   rowPending: { fontSize: 12, fontWeight: '700', color: theme.textTertiary, fontStyle: 'italic' },
   rowMeta: { fontSize: 13, color: theme.textSecondary },
-  removeBtn: { padding: 2 },
   card: { marginHorizontal: 16, marginTop: 12, backgroundColor: theme.card, borderRadius: 24, padding: 18 },
   infoCard: { alignItems: 'center', gap: 6, paddingVertical: 20 },
   infoTitle: { fontSize: 15, fontWeight: '800', color: theme.text },

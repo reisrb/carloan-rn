@@ -177,6 +177,14 @@ export const AddMaintenanceSheet: React.FC<Props> = ({ visible, financingId, cur
     }
   };
 
+  const remove = () => {
+    if (!existing) return;
+    showConfirm('Excluir manutenção?', `"${existing.description}" será removida.`, 'Excluir', async () => {
+      try { await maintenanceService.remove(existing.id); onSaved(); }
+      catch (e: any) { showAlert('Erro', e?.message ?? 'Tente novamente'); }
+    });
+  };
+
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1, backgroundColor: theme.bg }}>
@@ -323,6 +331,11 @@ export const AddMaintenanceSheet: React.FC<Props> = ({ visible, financingId, cur
           <TouchableOpacity style={[styles.saveBtn, saving && { opacity: 0.6 }]} onPress={save} disabled={saving}>
             {saving ? <ActivityIndicator color={theme.onPrimary} /> : <Text style={styles.saveBtnText}>Salvar</Text>}
           </TouchableOpacity>
+          {existing && (
+            <TouchableOpacity style={styles.deleteRow} onPress={remove} accessibilityLabel="Excluir manutenção">
+              <Text style={styles.deleteText}>Excluir manutenção</Text>
+            </TouchableOpacity>
+          )}
         </ScrollView>
       </KeyboardAvoidingView>
     </Modal>
@@ -365,4 +378,6 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   receiptAddText: { fontSize: 11, fontWeight: '600', color: theme.text },
   saveBtn: { backgroundColor: theme.primary, borderRadius: 999, paddingVertical: 16, alignItems: 'center', marginTop: 8 },
   saveBtnText: { fontSize: 16, fontWeight: '800', color: theme.onPrimary },
+  deleteRow: { alignItems: 'center', paddingVertical: 14 },
+  deleteText: { fontSize: 15, fontWeight: '600', color: theme.spend },
 });

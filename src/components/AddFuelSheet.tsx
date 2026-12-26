@@ -168,6 +168,14 @@ export const AddFuelSheet: React.FC<Props> = ({
     }
   };
 
+  const remove = () => {
+    if (!existing) return;
+    showConfirm('Excluir abastecimento?', `${formatBRL(existing.totalValue)} será removido.`, 'Excluir', async () => {
+      try { await fuelService.remove(existing.id); onSaved(); }
+      catch (e: any) { showAlert('Erro', e?.message ?? 'Tente novamente'); }
+    });
+  };
+
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1, backgroundColor: '#F2F2F7' }}>
@@ -296,6 +304,11 @@ export const AddFuelSheet: React.FC<Props> = ({
           <PressableScale onPress={save} disabled={saving} style={[styles.saveBtn, saving ? { opacity: 0.6 } : {}]}>
             {saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.saveBtnText}>Salvar abastecimento</Text>}
           </PressableScale>
+          {existing && (
+            <TouchableOpacity style={styles.deleteRow} onPress={remove} accessibilityLabel="Excluir abastecimento">
+              <Text style={styles.deleteText}>Excluir abastecimento</Text>
+            </TouchableOpacity>
+          )}
         </ScrollView>
       </KeyboardAvoidingView>
     </Modal>
@@ -337,4 +350,6 @@ const makeStyles = (_theme: Theme) => StyleSheet.create({
   moreText: { fontSize: 14, fontWeight: '700', color: '#6B6B72' },
   saveBtn: { backgroundColor: '#000000', borderRadius: 999, paddingVertical: 17, alignItems: 'center', marginTop: 4 },
   saveBtnText: { fontSize: 16, fontWeight: '800', color: '#FFFFFF' },
+  deleteRow: { alignItems: 'center', paddingVertical: 14 },
+  deleteText: { fontSize: 15, fontWeight: '600', color: '#FF3B30' },
 });

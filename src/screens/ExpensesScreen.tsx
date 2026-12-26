@@ -204,7 +204,7 @@ export const ExpensesScreen: React.FC = () => {
         </View>
       </ScrollView>
 
-      <FabPlus bottom={TAB_BAR_BOTTOM_OFFSET + 16} onPress={() => navigation.navigate('Fuel', { financingId, readOnly, currentKm: car.currentKm })} />
+      <FabPlus gasStation bottom={TAB_BAR_BOTTOM_OFFSET + 16} onPress={() => navigation.navigate('Fuel', { financingId, readOnly, currentKm: car.currentKm })} />
 
       <ExportSheet
         visible={exportHtml != null}
