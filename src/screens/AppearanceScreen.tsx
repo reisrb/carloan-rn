@@ -99,7 +99,7 @@ export const AppearanceScreen: React.FC = () => {
 const makeStyles = (theme: Theme) => StyleSheet.create({
   container: { flex: 1, backgroundColor: theme.bg },
   sectionHeader: { fontSize: 12, fontWeight: '700', color: theme.textSecondary, marginHorizontal: 16, marginTop: 20, marginBottom: 8, letterSpacing: 0.5 },
-  card: { marginHorizontal: 16, backgroundColor: theme.card, borderRadius: 16, overflow: 'hidden' },
+  card: { marginHorizontal: 16, backgroundColor: theme.card, borderRadius: 24, overflow: 'hidden' },
   sep: { height: StyleSheet.hairlineWidth, backgroundColor: theme.separator, marginHorizontal: 16 },
   swatchGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, paddingHorizontal: 16, marginBottom: 12 },
   swatch: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
@@ -113,7 +113,7 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   bgRow: { flexDirection: 'row', alignItems: 'center', padding: 16, gap: 12 },
   bgLabel: { fontSize: 15, fontWeight: '600', color: theme.text },
   bgDesc: { fontSize: 12, color: theme.textSecondary },
-  previewCard: { margin: 16, padding: 20, borderRadius: 16, borderWidth: 1.5, gap: 12, alignItems: 'flex-start' },
+  previewCard: { margin: 16, padding: 20, borderRadius: 24, borderWidth: 1.5, gap: 12, alignItems: 'flex-start' },
   previewBtn: { paddingHorizontal: 20, paddingVertical: 12, borderRadius: 12 },
   previewBtnText: { fontSize: 15, fontWeight: '800', color: '#000' },
   previewAccent: { fontSize: 16, fontWeight: '700' },

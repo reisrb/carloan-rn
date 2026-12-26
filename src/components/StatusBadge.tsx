@@ -15,12 +15,12 @@ export const STATUS_LABELS: Record<InstallmentStatus, string> = {
 };
 
 export const StatusBadge: React.FC<{ status: InstallmentStatus }> = ({ status }) => (
-  <View style={[styles.badge, { backgroundColor: STATUS_COLORS[status] + '22' }]}>
+  <View style={[styles.badge, { borderColor: STATUS_COLORS[status] }]}>
     <Text style={[styles.text, { color: STATUS_COLORS[status] }]}>{STATUS_LABELS[status]}</Text>
   </View>
 );
 
 const styles = StyleSheet.create({
-  badge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 },
+  badge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, borderWidth: 1.2 },
   text: { fontSize: 12, fontWeight: '700' },
 });

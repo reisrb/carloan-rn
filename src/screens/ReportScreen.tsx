@@ -207,7 +207,7 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   backBtn: { padding: 4 },
   topTitle: { flex: 1, fontSize: 20, fontWeight: '800', color: theme.text, textAlign: 'center' },
   exportBtn: { padding: 8 },
-  card: { marginHorizontal: 16, marginBottom: 12, backgroundColor: theme.card, borderRadius: 16, padding: 16, ...theme.shadow },
+  card: { marginHorizontal: 16, marginBottom: 12, backgroundColor: theme.card, borderRadius: 24, padding: 16, ...theme.shadow },
   carName: { fontSize: 18, fontWeight: '800', color: theme.text },
   bank: { fontSize: 13, color: theme.textSecondary, marginBottom: 8 },
   statRow: { flexDirection: 'row', marginTop: 10 },

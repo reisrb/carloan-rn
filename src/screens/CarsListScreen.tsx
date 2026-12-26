@@ -1,6 +1,6 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import {
-  View, Text, StyleSheet, FlatList, TouchableOpacity, ActivityIndicator, RefreshControl,
+  View, Text, StyleSheet, Animated, TextInput, ActivityIndicator, RefreshControl,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
@@ -16,6 +16,8 @@ import { CarCard } from '../components/CarCard';
 import { AddCarSheet } from '../components/AddCarSheet';
 import { RootStackParamList, TAB_BAR_BOTTOM_OFFSET } from '../navigation';
 import { showTabBar } from '../navigation/tabBarController';
+import { FabPlus, TopPill, TopPillButton } from '../components/ui';
+import { adminService } from '../services/adminService';
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 
@@ -31,6 +33,14 @@ export const CarsListScreen: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [showAdd, setShowAdd] = useState(false);
+  const [username, setUsername] = useState<string | null>(null);
+  const [searching, setSearching] = useState(false);
+  const [query, setQuery] = useState('');
+  const scrollY = React.useRef(new Animated.Value(0)).current;
+
+  React.useEffect(() => {
+    adminService.getMyProfile().then(p => setUsername(p?.username ?? null)).catch(() => null);
+  }, []);
 
   const load = useCallback(async () => {
     const [ownData, sharedShares] = await Promise.all([
@@ -91,23 +101,54 @@ export const CarsListScreen: React.FC = () => {
     );
   }
 
+  const q = query.trim().toLowerCase();
+  const matches = (f: Financing) => !q || [f.carName, f.brand, f.model].filter(Boolean).join(' ').toLowerCase().includes(q);
+  const ownFiltered = cars.filter(matches);
+  const sharedFiltered = sharedCars.filter(matches);
   const data = [
     { type: 'header', label: 'Meus carros' },
-    ...cars.map(f => ({ type: 'own', car: f })),
+    ...ownFiltered.map(f => ({ type: 'own', car: f })),
     ...(cars.length === 0 ? [{ type: 'empty' }] : []),
-    ...(sharedCars.length > 0 ? [{ type: 'shared-header', label: 'Compartilhados comigo' }] : []),
-    ...sharedCars.map(f => ({ type: 'shared', car: f, shareId: f.shareId })),
+    ...(sharedFiltered.length > 0 ? [{ type: 'shared-header', label: 'Compartilhados comigo' }] : []),
+    ...sharedFiltered.map(f => ({ type: 'shared', car: f, shareId: f.shareId })),
   ];
+  const titleScale = scrollY.interpolate({ inputRange: [0, 90], outputRange: [1, 0.78], extrapolate: 'clamp' });
+  const titleShift = scrollY.interpolate({ inputRange: [0, 90], outputRange: [0, -10], extrapolate: 'clamp' });
 
   return (
     <View style={styles.container}>
-      <FlatList
+      <View style={[styles.topRow, { paddingTop: insets.top + 8 }]}>
+        <View style={{ flex: 1 }} />
+        <TopPill>
+          <TopPillButton icon="search" label="Buscar carro" onPress={() => setSearching(v => !v)} />
+          <TopPillButton icon="add" label="Adicionar carro" onPress={() => setShowAdd(true)} />
+        </TopPill>
+      </View>
+      {searching && (
+        <TextInput
+          style={styles.searchInput}
+          value={query}
+          onChangeText={setQuery}
+          placeholder="Buscar carro"
+          placeholderTextColor={theme.textSecondary}
+          autoFocus
+          autoCapitalize="none"
+        />
+      )}
+      <Animated.FlatList
         data={data}
         keyExtractor={(item, idx) => ('car' in item ? item.car.id : `${item.type}-${idx}`)}
-        contentContainerStyle={[{ paddingTop: insets.top + 12, paddingBottom: TAB_BAR_BOTTOM_OFFSET + 80 }, contentStyle]}
+        contentContainerStyle={[{ paddingTop: 8, paddingBottom: TAB_BAR_BOTTOM_OFFSET + 80 }, contentStyle]}
+        onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true })}
+        scrollEventThrottle={16}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.accentDark} />}
         renderItem={({ item }: any) => {
-          if (item.type === 'header') return <Text style={styles.title}>{item.label}</Text>;
+          if (item.type === 'header') return (
+            <Animated.View style={{ transform: [{ scale: titleScale }, { translateY: titleShift }], transformOrigin: 'left center' } as any}>
+              <Text style={styles.title}>{username ? `Olá, ${username}` : 'Olá'}</Text>
+              <Text style={styles.subtitle}>Seus carros</Text>
+            </Animated.View>
+          );
           if (item.type === 'shared-header') return <Text style={[styles.title, { fontSize: 18, marginTop: 20 }]}>{item.label}</Text>;
           if (item.type === 'empty') {
             return (
@@ -131,9 +172,7 @@ export const CarsListScreen: React.FC = () => {
         }}
       />
 
-      <TouchableOpacity style={[styles.fab, { bottom: TAB_BAR_BOTTOM_OFFSET + 16 }]} onPress={() => setShowAdd(true)} activeOpacity={0.85}>
-        <Ionicons name="add" size={30} color="#000" />
-      </TouchableOpacity>
+      <FabPlus bottom={TAB_BAR_BOTTOM_OFFSET + 16} onPress={() => setShowAdd(true)} />
 
       <AddCarSheet visible={showAdd} onClose={() => setShowAdd(false)} onCreated={() => { setShowAdd(false); load().catch(() => null); }} />
     </View>
@@ -143,12 +182,14 @@ export const CarsListScreen: React.FC = () => {
 const makeStyles = (theme: Theme) => StyleSheet.create({
   container: { flex: 1, backgroundColor: theme.bg },
   center: { alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 28, fontWeight: '900', color: theme.text, marginHorizontal: 16, marginBottom: 16 },
+  topRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 4 },
+  searchInput: {
+    marginHorizontal: 16, marginTop: 8, marginBottom: 4, backgroundColor: theme.card,
+    borderRadius: 14, paddingHorizontal: 16, paddingVertical: 12, fontSize: 16, color: theme.text,
+  },
+  title: { fontSize: 36, fontWeight: '900', letterSpacing: -0.6, color: theme.text, marginHorizontal: 16 },
+  subtitle: { fontSize: 17, fontWeight: '600', color: theme.textSecondary, marginHorizontal: 16, marginTop: 2, marginBottom: 16 },
   empty: { alignItems: 'center', gap: 10, marginTop: 80, paddingHorizontal: 40 },
   emptyTitle: { fontSize: 18, fontWeight: '700', color: theme.text },
   emptySub: { fontSize: 14, color: theme.textSecondary, textAlign: 'center', lineHeight: 20 },
-  fab: {
-    position: 'absolute', right: 20, width: 58, height: 58, borderRadius: 29,
-    backgroundColor: theme.accent, alignItems: 'center', justifyContent: 'center', ...theme.shadowLg,
-  },
 });

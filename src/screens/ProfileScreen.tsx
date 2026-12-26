@@ -202,7 +202,7 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   logoutBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4, paddingHorizontal: 14, paddingVertical: 7, backgroundColor: theme.spend + '14', borderRadius: 20 },
   logoutText: { fontSize: 14, fontWeight: '700', color: theme.spend },
   sectionHeader: { fontSize: 12, fontWeight: '700', color: theme.textSecondary, marginHorizontal: 16, marginTop: 20, marginBottom: 8, letterSpacing: 0.5 },
-  card: { marginHorizontal: 16, backgroundColor: theme.card, borderRadius: 16, overflow: 'hidden', ...theme.shadow },
+  card: { marginHorizontal: 16, backgroundColor: theme.card, borderRadius: 24, overflow: 'hidden', ...theme.shadow },
   sep: { height: StyleSheet.hairlineWidth, backgroundColor: theme.separator, marginHorizontal: 16 },
   actionRow: { flexDirection: 'row', alignItems: 'center', padding: 14, gap: 12 },
   actionIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },

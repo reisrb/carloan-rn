@@ -5,8 +5,13 @@ import { useColorScheme } from 'react-native';
 export { useThemedColors as useTheme } from './contexts/ThemeContext';
 
 const lightColors = {
+  dark: false,
   bg: '#F2F2F7',
   card: '#FFFFFF',
+  cardElevated: '#FFFFFF',
+  material: 'rgba(255,255,255,0.72)',
+  primary: '#000000',
+  onPrimary: '#FFFFFF',
   text: '#111111',
   textSecondary: '#6B6B72',
   textTertiary: '#AEAEB2',
@@ -20,6 +25,9 @@ const shared = {
   accentSubtle: 'rgba(96,165,250,0.15)',
   accentBorder: 'rgba(96,165,250,0.4)',
   spend: '#FF3B30',
+  danger: '#FF3B30',
+  warning: '#FF9F0A',
+  success: '#30D158',
   orange: '#FF9F0A',
   shadow: {
     shadowColor: '#1C1C1E',

@@ -342,7 +342,7 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   segmentBtnActive: { backgroundColor: theme.card, ...theme.shadow },
   segmentText: { fontSize: 14, fontWeight: '600', color: theme.textSecondary },
   segmentTextActive: { color: theme.text, fontWeight: '800' },
-  card: { backgroundColor: theme.card, borderRadius: 16, overflow: 'hidden', ...theme.shadow },
+  card: { backgroundColor: theme.card, borderRadius: 24, overflow: 'hidden', ...theme.shadow },
   input: { fontSize: 16, color: theme.text, paddingHorizontal: 16, paddingVertical: 14, minHeight: 48 },
   sep: { height: StyleSheet.hairlineWidth, backgroundColor: theme.separator, marginHorizontal: 16 },
   sectionHeader: { fontSize: 12, fontWeight: '700', color: theme.textSecondary, marginTop: 8, marginBottom: -4, letterSpacing: 0.5 },
@@ -365,6 +365,6 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   receiptRemove: { position: 'absolute', top: -6, right: -6, backgroundColor: theme.card, borderRadius: 10 },
   receiptAdd: { width: 72, height: 72, borderRadius: 12, borderWidth: 1.5, borderColor: theme.accentBorder, borderStyle: 'dashed', backgroundColor: theme.accentSubtle, alignItems: 'center', justifyContent: 'center', gap: 2 },
   receiptAddText: { fontSize: 11, fontWeight: '600', color: theme.accentDark },
-  saveBtn: { backgroundColor: theme.accent, borderRadius: 16, paddingVertical: 16, alignItems: 'center', marginTop: 8, ...theme.shadowMd },
+  saveBtn: { backgroundColor: theme.accent, borderRadius: 24, paddingVertical: 16, alignItems: 'center', marginTop: 8, ...theme.shadowMd },
   saveBtnText: { fontSize: 16, fontWeight: '800', color: '#000' },
 });

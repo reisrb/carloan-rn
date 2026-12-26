@@ -192,7 +192,7 @@ export const AuthScreen: React.FC = () => {
           activeOpacity={0.85}
         >
           {loading
-            ? <ActivityIndicator color="#000" />
+            ? <ActivityIndicator color={theme.onPrimary} />
             : <Text style={styles.btnText}>{mode === 'login' ? 'Entrar' : 'Criar conta'}</Text>
           }
         </TouchableOpacity>
@@ -222,9 +222,9 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   inner: { flexGrow: 1, padding: 24, justifyContent: 'center', gap: 16 },
   logoBox: { alignItems: 'center', gap: 6, marginBottom: 16 },
   logoEmoji: { fontSize: 52 },
-  logoTitle: { fontSize: 30, fontWeight: '900', color: theme.text },
+  logoTitle: { fontSize: 40, fontWeight: '900', letterSpacing: -0.8, color: theme.text },
   logoSub: { fontSize: 14, color: theme.textSecondary },
-  card: { backgroundColor: theme.card, borderRadius: 20, overflow: 'hidden', ...theme.shadowMd },
+  card: { backgroundColor: theme.card, borderRadius: 28, overflow: 'hidden', ...theme.shadowMd },
   segControl: { flexDirection: 'row', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.border },
   seg: { flex: 1, paddingVertical: 14, alignItems: 'center' },
   segActive: { borderBottomWidth: 2, borderBottomColor: theme.accentDark },
@@ -233,9 +233,9 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   fields: { paddingVertical: 4 },
   input: { fontSize: 16, color: theme.text, paddingHorizontal: 20, paddingVertical: 16 },
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: theme.separator, marginHorizontal: 16 },
-  btn: { backgroundColor: theme.accent, borderRadius: 16, paddingVertical: 17, alignItems: 'center', ...theme.shadowMd },
+  btn: { backgroundColor: theme.primary, borderRadius: 18, paddingVertical: 17, alignItems: 'center', ...theme.shadowMd },
   btnDisabled: { opacity: 0.6 },
-  btnText: { fontSize: 17, fontWeight: '800', color: '#000' },
+  btnText: { fontSize: 17, fontWeight: '800', color: theme.onPrimary },
   hint: { textAlign: 'center', fontSize: 14, color: theme.textSecondary },
   hintLink: { color: theme.accentDark, fontWeight: '700' },
   errorBox: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, backgroundColor: 'rgba(229,62,62,0.08)', borderRadius: 12, padding: 12 },
@@ -244,6 +244,6 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   successTitle: { fontSize: 24, fontWeight: '800', color: theme.text },
   successText: { fontSize: 15, color: theme.textSecondary, textAlign: 'center', lineHeight: 22 },
   successSub: { fontSize: 13, color: theme.textSecondary, textAlign: 'center', lineHeight: 20 },
-  backBtn: { marginTop: 8, backgroundColor: theme.accent, borderRadius: 14, paddingHorizontal: 28, paddingVertical: 14 },
-  backBtnText: { fontSize: 16, fontWeight: '800', color: '#000' },
+  backBtn: { marginTop: 8, backgroundColor: theme.primary, borderRadius: 14, paddingHorizontal: 28, paddingVertical: 14 },
+  backBtnText: { fontSize: 16, fontWeight: '800', color: theme.onPrimary },
 });

@@ -13,6 +13,7 @@ import { AddFuelSheet } from '../components/AddFuelSheet';
 import { RootStackParamList, TAB_BAR_BOTTOM_OFFSET } from '../navigation';
 import { formatDate } from '../utils/date';
 import { showConfirm, showAlert } from '../utils/dialogs';
+import { FabPlus, PressableScale, RoadRail, StatusPill } from '../components/ui';
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 type Route = RouteProp<RootStackParamList, 'Fuel'>;
@@ -71,7 +72,7 @@ export const FuelScreen: React.FC = () => {
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
           <Ionicons name="chevron-back" size={28} color={theme.accentDark} />
         </TouchableOpacity>
-        <Text style={styles.topTitle}>Gasolina</Text>
+        <Text style={styles.topTitle}>Abastecimentos</Text>
         <TouchableOpacity onPress={() => setShowInfo(true)} style={styles.backBtn}>
           <Ionicons name="information-circle-outline" size={24} color={theme.accentDark} />
         </TouchableOpacity>
@@ -99,15 +100,17 @@ export const FuelScreen: React.FC = () => {
                 <Text style={styles.emptyTitle}>Nenhum abastecimento</Text>
                 <Text style={styles.emptySub}>Toque em + para registrar um abastecimento.</Text>
               </View>
-            ) : items.map((f, idx) => (
-              <TouchableOpacity key={f.id} style={styles.row} activeOpacity={0.7} disabled={readOnly} onPress={() => { setEditing(f); setShowSheet(true); }}>
+            ) : (
+              <View style={styles.roadWrap}>
+                <RoadRail />
+                <View style={{ flex: 1 }}>
+                  {items.map((f, idx) => (
+              <PressableScale key={f.id} style={styles.row} disabled={readOnly} onPress={() => { setEditing(f); setShowSheet(true); }}>
                 <View style={styles.rowBody}>
                   <View style={styles.rowTop}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                       <Text style={styles.rowValue}>{formatBRL(f.totalValue)}</Text>
-                      {f.fullTank && (
-                        <View style={styles.badge}><Text style={styles.badgeText}>Tanque cheio</Text></View>
-                      )}
+                      {f.fullTank && <StatusPill label="Tanque cheio" tone="success" icon="checkmark" />}
                     </View>
                     {statsMap[f.id] ? (
                       <View style={{ alignItems: 'flex-end' }}>
@@ -127,8 +130,11 @@ export const FuelScreen: React.FC = () => {
                     <Ionicons name="close-circle" size={18} color={theme.textSecondary} />
                   </TouchableOpacity>
                 )}
-              </TouchableOpacity>
-            ))
+              </PressableScale>
+                  ))}
+                </View>
+              </View>
+            )
           ) : (
             <>
               {stats.firstEntryIsReference && (
@@ -238,9 +244,7 @@ export const FuelScreen: React.FC = () => {
       )}
 
       {!readOnly && view === 'list' && (
-        <TouchableOpacity style={[styles.fab, { bottom: TAB_BAR_BOTTOM_OFFSET + 16 }]} onPress={() => { setEditing(null); setShowSheet(true); }} activeOpacity={0.85}>
-          <Ionicons name="add" size={30} color="#000" />
-        </TouchableOpacity>
+        <FabPlus bottom={TAB_BAR_BOTTOM_OFFSET + 16} onPress={() => { setEditing(null); setShowSheet(true); }} />
       )}
 
       <AddFuelSheet
@@ -291,13 +295,14 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   segmentWrap: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4 },
   segment: { flexDirection: 'row', backgroundColor: theme.separator, borderRadius: 12, padding: 3 },
   segmentBtn: { flex: 1, paddingVertical: 9, borderRadius: 9, alignItems: 'center' },
-  segmentBtnActive: { backgroundColor: theme.card, ...theme.shadow },
+  segmentBtnActive: { backgroundColor: theme.primary, ...theme.shadow },
   segmentText: { fontSize: 14, fontWeight: '600', color: theme.textSecondary },
-  segmentTextActive: { color: theme.text, fontWeight: '800' },
+  segmentTextActive: { color: theme.onPrimary, fontWeight: '800' },
   empty: { alignItems: 'center', gap: 10, marginTop: 70, paddingHorizontal: 40 },
   emptyTitle: { fontSize: 18, fontWeight: '700', color: theme.text },
   emptySub: { fontSize: 14, color: theme.textSecondary, textAlign: 'center', lineHeight: 20, marginHorizontal: 20, marginTop: 12 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: 16, marginTop: 10, backgroundColor: theme.card, borderRadius: 14, padding: 14, ...theme.shadow },
+  roadWrap: { flexDirection: 'row', gap: 12, marginHorizontal: 16, marginTop: 10 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 10, backgroundColor: theme.card, borderRadius: 20, padding: 16, ...theme.shadow },
   rowBody: { flex: 1, gap: 2 },
   rowTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   rowValue: { fontSize: 16, fontWeight: '800', color: theme.text },
@@ -308,7 +313,7 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   rowPending: { fontSize: 12, fontWeight: '700', color: theme.textTertiary, fontStyle: 'italic' },
   rowMeta: { fontSize: 13, color: theme.textSecondary },
   removeBtn: { padding: 2 },
-  card: { marginHorizontal: 16, marginTop: 12, backgroundColor: theme.card, borderRadius: 16, padding: 16, ...theme.shadow },
+  card: { marginHorizontal: 16, marginTop: 12, backgroundColor: theme.card, borderRadius: 24, padding: 18, ...theme.shadow },
   infoCard: { alignItems: 'center', gap: 6, paddingVertical: 20 },
   infoTitle: { fontSize: 15, fontWeight: '800', color: theme.text },
   infoText: { fontSize: 13, color: theme.textSecondary, textAlign: 'center', lineHeight: 18 },
@@ -327,7 +332,6 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   flagTitle: { fontSize: 12, fontWeight: '700', color: theme.textSecondary, marginHorizontal: 20, marginTop: 18, marginBottom: 8, letterSpacing: 0.5, textTransform: 'uppercase' },
   flagLabel: { flex: 1, fontSize: 14, fontWeight: '600', color: theme.text },
   flagValue: { fontSize: 14, fontWeight: '800', color: theme.accentDark },
-  fab: { position: 'absolute', right: 20, width: 58, height: 58, borderRadius: 29, backgroundColor: theme.accent, alignItems: 'center', justifyContent: 'center', ...theme.shadowLg },
   infoOverlay: { flex: 1, backgroundColor: '#00000070', alignItems: 'center', justifyContent: 'center', padding: 32 },
   infoModal: { width: '100%', maxWidth: 400, backgroundColor: theme.card, borderRadius: 20, padding: 24, gap: 10 },
   infoModalHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 },

@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
+import { View, Text, StyleSheet, Image } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme, Theme } from '../theme';
 import { Financing, hasFinancing } from '../types';
 import { imageService } from '../services/imageService';
+import { PressableScale, StatusPill } from './ui';
 
 interface Props {
   car: Financing;
@@ -31,65 +32,56 @@ export const CarCard: React.FC<Props> = ({ car, paidCount, onPress, ownerUsernam
   const progress = financed ? paidCount / car.totalInstallments : 0;
   const subtitle = [car.brand, car.model].filter(Boolean).join(' ') || (financed ? car.bank : null);
 
+  const displayName = [car.carName, car.year].filter(Boolean).join(' ');
   return (
-    <TouchableOpacity style={styles.card} onPress={onPress} activeOpacity={0.8}>
-      {photoUrl ? (
-        <Image source={{ uri: photoUrl }} style={styles.photo} />
-      ) : (
-        <View style={[styles.photo, styles.photoPlaceholder]}>
-          <Ionicons name="car-sport" size={28} color={theme.accentDark} />
+    <PressableScale onPress={onPress} style={styles.card}>
+      <View style={styles.headRow}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={styles.name} numberOfLines={1}>{displayName}</Text>
+          {subtitle ? <Text style={styles.subtitle} numberOfLines={1}>{subtitle}</Text> : null}
+        </View>
+        {photoUrl ? (
+          <Image source={{ uri: photoUrl }} style={styles.photo} />
+        ) : (
+          <View style={[styles.photo, styles.photoPlaceholder]}>
+            <Ionicons name="car-sport" size={24} color={theme.textSecondary} />
+          </View>
+        )}
+        <Ionicons name="chevron-forward" size={18} color={theme.textTertiary} />
+      </View>
+      <View style={styles.sep} />
+      <Text style={styles.kmLabel}>Quilometragem atual</Text>
+      <View style={styles.kmRow}>
+        <Text style={styles.kmValue}>{car.currentKm.toLocaleString('pt-BR')} km</Text>
+        {ownerUsername ? (
+          <StatusPill label={`@${ownerUsername}`} tone="accent" icon="person" />
+        ) : financed ? (
+          <StatusPill label={`${paidCount}/${car.totalInstallments} parcelas`} tone="neutral" />
+        ) : null}
+      </View>
+      {financed && (
+        <View style={styles.progressBar}>
+          <View style={[styles.progressFill, { width: `${Math.min(100, progress * 100)}%` }]} />
         </View>
       )}
-      <View style={styles.body}>
-        <View style={styles.titleRow}>
-          <Text style={styles.name} numberOfLines={1}>{car.carName}</Text>
-          {ownerUsername ? (
-            <View style={styles.ownerBadge}>
-              <Ionicons name="person" size={10} color={theme.accentDark} />
-              <Text style={styles.ownerText}>{ownerUsername}</Text>
-            </View>
-          ) : car.licensePlate ? (
-            <View style={styles.plateBadge}>
-              <Text style={styles.plateText}>{car.licensePlate}</Text>
-            </View>
-          ) : null}
-        </View>
-        {subtitle && !ownerUsername ? <Text style={styles.subtitle} numberOfLines={1}>{subtitle}</Text> : null}
-        {financed ? (
-          <View style={styles.progressRow}>
-            <View style={styles.progressBar}>
-              <View style={[styles.progressFill, { width: `${progress * 100}%` }]} />
-            </View>
-            <Text style={styles.progressText}>{paidCount}/{car.totalInstallments}</Text>
-          </View>
-        ) : (
-          <Text style={styles.kmText}>{car.currentKm.toLocaleString('pt-BR')} km</Text>
-        )}
-      </View>
-      <Ionicons name="chevron-forward" size={18} color={theme.textTertiary} />
-    </TouchableOpacity>
+    </PressableScale>
   );
 };
 
 const makeStyles = (theme: Theme) => StyleSheet.create({
   card: {
-    flexDirection: 'row', alignItems: 'center', gap: 14,
-    backgroundColor: theme.card, borderRadius: 16, padding: 14,
-    marginHorizontal: 16, marginBottom: 10, ...theme.shadow,
+    backgroundColor: theme.card, borderRadius: 24, padding: 18,
+    marginHorizontal: 16, marginBottom: 12, gap: 8, ...theme.shadow,
   },
-  photo: { width: 56, height: 56, borderRadius: 14 },
-  photoPlaceholder: { backgroundColor: theme.accentSubtle, alignItems: 'center', justifyContent: 'center' },
-  body: { flex: 1, gap: 4 },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  name: { fontSize: 16, fontWeight: '700', color: theme.text, flexShrink: 1 },
-  plateBadge: { backgroundColor: theme.bg, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2, borderWidth: 1, borderColor: theme.border },
-  plateText: { fontSize: 11, fontWeight: '700', color: theme.textSecondary, letterSpacing: 0.5 },
-  ownerBadge: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: theme.accentSubtle, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
-  ownerText: { fontSize: 11, fontWeight: '700', color: theme.accentDark },
-  subtitle: { fontSize: 13, color: theme.textSecondary },
-  kmText: { fontSize: 13, fontWeight: '600', color: theme.textSecondary, marginTop: 2 },
-  progressRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 2 },
-  progressBar: { flex: 1, height: 5, borderRadius: 3, backgroundColor: theme.separator, overflow: 'hidden' },
-  progressFill: { height: '100%', borderRadius: 3, backgroundColor: theme.accentDark },
-  progressText: { fontSize: 12, fontWeight: '600', color: theme.textSecondary },
+  headRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  photo: { width: 52, height: 52, borderRadius: 24 },
+  photoPlaceholder: { backgroundColor: theme.dark ? '#2C2C2E' : '#E9E9EE', alignItems: 'center', justifyContent: 'center' },
+  name: { fontSize: 19, fontWeight: '800', color: theme.text },
+  subtitle: { fontSize: 14, color: theme.textSecondary },
+  sep: { height: StyleSheet.hairlineWidth, backgroundColor: theme.separator, marginVertical: 4 },
+  kmLabel: { fontSize: 14, color: theme.textSecondary },
+  kmRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  kmValue: { fontSize: 34, fontWeight: '900', letterSpacing: -0.5, color: theme.text },
+  progressBar: { height: 6, borderRadius: 3, backgroundColor: theme.separator, overflow: 'hidden', marginTop: 4 },
+  progressFill: { height: '100%', borderRadius: 3, backgroundColor: theme.primary },
 });

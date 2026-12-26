@@ -181,7 +181,7 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   totalRow: { flexDirection: 'row', justifyContent: 'space-between', marginHorizontal: 16, marginTop: 14, paddingHorizontal: 4 },
   totalLabel: { fontSize: 14, fontWeight: '700', color: theme.textSecondary },
   totalValue: { fontSize: 16, fontWeight: '900', color: theme.text },
-  card: { marginHorizontal: 16, marginTop: 10, backgroundColor: theme.card, borderRadius: 16, padding: 16, ...theme.shadow },
+  card: { marginHorizontal: 16, marginTop: 10, backgroundColor: theme.card, borderRadius: 24, padding: 16, ...theme.shadow },
   cardHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
   cardMetaRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 },
   wishActions: { flexDirection: 'row', alignItems: 'center', gap: 10 },

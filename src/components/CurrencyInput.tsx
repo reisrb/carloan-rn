@@ -6,9 +6,11 @@ interface Props {
   cents: number;
   onChange: (cents: number) => void;
   placeholder?: string;
+  /** Force dark text (light sheets). */
+  darkText?: boolean;
 }
 
-export const CurrencyInput: React.FC<Props> = ({ cents, onChange, placeholder }) => {
+export const CurrencyInput: React.FC<Props> = ({ cents, onChange, placeholder, darkText }) => {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
 
@@ -24,14 +26,14 @@ export const CurrencyInput: React.FC<Props> = ({ cents, onChange, placeholder })
 
   return (
     <View style={styles.row}>
-      <Text style={styles.prefix}>R$</Text>
+      <Text style={[styles.prefix, darkText ? { color: '#6B6B72' } : null]}>R$</Text>
       <TextInput
-        style={styles.input}
+        style={[styles.input, darkText ? { color: '#111111', fontWeight: '800' } : null]}
         value={cents > 0 ? format(cents) : ''}
         onChangeText={handleChange}
         keyboardType="numeric"
         placeholder={placeholder ?? '0,00'}
-        placeholderTextColor={theme.textTertiary}
+        placeholderTextColor={darkText ? '#AEAEB2' : theme.textTertiary}
       />
     </View>
   );

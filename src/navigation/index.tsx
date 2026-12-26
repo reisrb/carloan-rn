@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, TouchableOpacity, Text, StyleSheet, Animated, Platform, useColorScheme } from 'react-native';
+import { View, TouchableOpacity, Text, StyleSheet, Animated, Platform, Pressable, useColorScheme } from 'react-native';
 import { NavigationContainer, DarkTheme, DefaultTheme, useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { createBottomTabNavigator, BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator, NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -22,6 +22,7 @@ import { FuelScreen } from '../screens/FuelScreen';
 import { ReportScreen } from '../screens/ReportScreen';
 import { SimulationScreen } from '../screens/SimulationScreen';
 import { tabBarProgress, tabBarVisible } from './tabBarController';
+import { haptic, materialStyle } from '../components/ui';
 
 export type RootStackParamList = {
   Home: undefined;
@@ -55,22 +56,22 @@ const HubTab = createBottomTabNavigator<CarHubTabParamList>();
 type IconPair = [React.ComponentProps<typeof Ionicons>['name'], React.ComponentProps<typeof Ionicons>['name']];
 
 const TAB_ICONS: Record<string, IconPair> = {
-  Carros:        ['car-sport', 'car-sport-outline'],
+  Carros:        ['home', 'home-outline'],
   Perfil:        ['person', 'person-outline'],
-  Infos:         ['information-circle', 'information-circle-outline'],
-  Total:         ['cash', 'cash-outline'],
-  Financiamento: ['card', 'card-outline'],
+  Infos:         ['home', 'home-outline'],
+  Total:         ['card', 'card-outline'],
+  Financiamento: ['wallet', 'wallet-outline'],
   Manutencao:    ['construct', 'construct-outline'],
   Acessorios:    ['pricetags', 'pricetags-outline'],
 };
 
 const TAB_LABELS: Record<string, string> = {
-  Carros:        'Carros',
+  Carros:        'Início',
   Perfil:        'Perfil',
-  Infos:         'Infos',
-  Total:         'Total',
+  Infos:         'Início',
+  Total:         'Gastos',
   Financiamento: 'Financ.',
-  Manutencao:    'Manut.',
+  Manutencao:    'Manutenções',
   Acessorios:    'Acessórios',
 };
 
@@ -104,30 +105,33 @@ const FloatingTabBar: React.FC<BottomTabBarProps> = ({ state, navigation }) => {
         marginBottom: marginB,
         shadowOpacity,
         shadowRadius,
-        backgroundColor: theme.card,
+        backgroundColor: theme.material,
         borderColor: theme.border,
         opacity: tabBarVisible,
       },
+      materialStyle,
     ]} pointerEvents={tabVisible ? 'box-none' : 'none'}>
       {state.routes.map((route, index) => {
         const focused = state.index === index;
         const [activeIcon, inactiveIcon] = TAB_ICONS[route.name] ?? ['ellipse', 'ellipse-outline'];
         const label = TAB_LABELS[route.name] ?? route.name;
-        const color = focused ? theme.accentDark : theme.textSecondary;
+        const color = focused ? theme.text : theme.textSecondary;
 
         return (
-          <TouchableOpacity
+          <Pressable
             key={route.key}
-            style={styles.tab}
-            activeOpacity={0.7}
+            style={({ pressed }) => [styles.tab, pressed && { transform: [{ scale: 0.94 }] }]}
             onPress={() => {
+              haptic();
               const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
               if (!focused && !event.defaultPrevented) navigation.navigate(route.name);
             }}
           >
-            <Ionicons name={focused ? activeIcon : inactiveIcon} size={22} color={color} />
-            <Text style={[styles.label, { color }]}>{label}</Text>
-          </TouchableOpacity>
+            <View style={[styles.tabPill, focused && { backgroundColor: theme.dark ? '#000000' : '#E9E9EE' }]}>
+              <Ionicons name={focused ? activeIcon : inactiveIcon} size={21} color={color} />
+              <Text style={[styles.label, { color }]} numberOfLines={1}>{label}</Text>
+            </View>
+          </Pressable>
         );
       })}
     </Animated.View>
@@ -145,15 +149,22 @@ const CarHubHeader: React.FC = () => {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const { car } = useCar();
+  const { car, financingId, readOnly } = useCar();
   const styles = useMemo(() => makeHeaderStyles(theme), [theme]);
   return (
     <View style={[styles.bar, { paddingTop: insets.top + 4 }]}>
-      <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-        <Ionicons name="chevron-back" size={28} color={theme.accentDark} />
+      <TouchableOpacity onPress={() => { haptic(); navigation.goBack(); }} style={[styles.circleBtn, materialStyle]} accessibilityLabel="Voltar">
+        <Ionicons name="chevron-back" size={24} color={theme.text} />
       </TouchableOpacity>
       <Text style={styles.title} numberOfLines={1}>{car?.carName ?? 'Carro'}</Text>
-      <View style={{ width: 36 }} />
+      {!readOnly ? (
+        <TouchableOpacity
+          onPress={() => { haptic(); navigation.navigate('EditCar', { financingId }); }}
+          style={[styles.circleBtn, materialStyle]} accessibilityLabel="Editar carro"
+        >
+          <Ionicons name="ellipsis-horizontal-circle-outline" size={26} color={theme.text} />
+        </TouchableOpacity>
+      ) : <View style={{ width: 40 }} />}
     </View>
   );
 };
@@ -187,7 +198,7 @@ export const AppNavigator = () => {
   const statusBarStyle = scheme === 'dark' ? 'light' : 'dark';
   return (
     <NavigationContainer theme={scheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <Stack.Navigator screenOptions={{ headerShown: false, statusBarStyle }}>
+      <Stack.Navigator screenOptions={{ headerShown: false, statusBarStyle, animation: 'slide_from_right', gestureEnabled: true, fullScreenGestureEnabled: true }}>
         <Stack.Screen name="Home" component={HomeTabs} />
         <Stack.Screen name="CarHub" component={CarHubScreen} />
         <Stack.Screen name="Installments" component={InstallmentListScreen} />
@@ -216,15 +227,19 @@ const makeTabStyles = (theme: Theme) => StyleSheet.create({
     elevation: 12,
     overflow: Platform.OS === 'android' ? 'hidden' : 'visible',
   },
-  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3 },
-  label: { fontSize: 10, fontWeight: '600' },
+  tab: { flex: 1, alignItems: 'stretch', justifyContent: 'center', paddingHorizontal: 4, paddingVertical: 6 },
+  tabPill: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, borderRadius: 999, paddingHorizontal: 2 },
+  label: { fontSize: 10, fontWeight: '700' },
 });
 
 const makeHeaderStyles = (theme: Theme) => StyleSheet.create({
   bar: {
-    flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingBottom: 10,
-    backgroundColor: theme.bg, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: theme.border,
+    flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 8,
+    backgroundColor: theme.bg,
   },
-  backBtn: { padding: 4 },
-  title: { flex: 1, fontSize: 20, fontWeight: '800', color: theme.text, textAlign: 'center' },
+  circleBtn: {
+    width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center',
+    backgroundColor: theme.material, borderWidth: StyleSheet.hairlineWidth, borderColor: theme.border,
+  },
+  title: { flex: 1, fontSize: 17, fontWeight: '800', color: theme.text, textAlign: 'center' },
 });

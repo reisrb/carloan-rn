@@ -13,6 +13,14 @@ import { fixedExpenseService } from '../services/fixedExpenseService';
 import { fuelService } from '../services/fuelService';
 import { ExportSheet } from '../components/ExportSheet';
 import { RootStackParamList, TAB_BAR_BOTTOM_OFFSET } from '../navigation';
+import { FabPlus, PressableScale, TopPill, TopPillButton } from '../components/ui';
+
+type Period = '3m' | '12m' | 'ano';
+const PERIODS: { key: Period; label: string; months: number }[] = [
+  { key: '3m', label: 'Últimos 3 meses', months: 3 },
+  { key: '12m', label: 'Últimos 12 meses', months: 12 },
+  { key: 'ano', label: 'Ano atual', months: 12 },
+];
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 
@@ -27,6 +35,7 @@ export const ExpensesScreen: React.FC = () => {
   const [fixedExpenses, setFixedExpenses] = useState<FixedExpense[]>([]);
   const [fuel, setFuel] = useState<FuelFillup[]>([]);
   const [exportHtml, setExportHtml] = useState<string | null>(null);
+  const [period, setPeriod] = useState<Period>('3m');
 
   useFocusEffect(useCallback(() => {
     reload().catch(() => null);
@@ -58,6 +67,40 @@ export const ExpensesScreen: React.FC = () => {
   const fuelTotal = fuel.reduce((s, f) => s + f.totalValue, 0);
   const accumulated = car.downPayment + paidInstallments + accTotal + maintTotal + fuelTotal;
 
+  // Period view (fuel + done maintenance + accessories, by their dates)
+  const now = new Date();
+  const periodStart = period === 'ano'
+    ? new Date(now.getFullYear(), 0, 1).getTime()
+    : new Date(now.getFullYear(), now.getMonth() - (PERIODS.find(x => x.key === period)!.months - 1), 1).getTime();
+  const inPeriod = (ts: number | null, fallback: number) => (ts ?? fallback) >= periodStart;
+  const periodFuel = fuel.filter(f => inPeriod(f.date, f.createdAt)).reduce((sum, f) => sum + f.totalValue, 0);
+  const periodMaint = maintenances.filter(m => m.status === 'done' && inPeriod(m.serviceDate, m.createdAt)).reduce((sum, m) => sum + m.totalValue, 0);
+  const periodAcc = accessories.filter(a => inPeriod(a.date, a.createdAt)).reduce((sum, a) => sum + a.value, 0);
+  const periodTotal = periodFuel + periodMaint + periodAcc;
+  const periodMonths = period === 'ano' ? now.getMonth() + 1 : PERIODS.find(x => x.key === period)!.months;
+  const periodAvg = periodTotal / Math.max(1, periodMonths);
+  const periodCount =
+    fuel.filter(f => inPeriod(f.date, f.createdAt)).length +
+    maintenances.filter(m => m.status === 'done' && inPeriod(m.serviceDate, m.createdAt)).length +
+    accessories.filter(a => inPeriod(a.date, a.createdAt)).length;
+  const monthBuckets = (() => {
+    const buckets: { label: string; total: number }[] = [];
+    const count = period === '3m' ? 3 : 12;
+    for (let i = count - 1; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const start = d.getTime();
+      const end = new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime();
+      const within = (ts: number | null, fb: number) => { const t = ts ?? fb; return t >= start && t < end; };
+      const total =
+        fuel.filter(f => within(f.date, f.createdAt)).reduce((sum, f) => sum + f.totalValue, 0) +
+        maintenances.filter(m => m.status === 'done' && within(m.serviceDate, m.createdAt)).reduce((sum, m) => sum + m.totalValue, 0) +
+        accessories.filter(a => within(a.date, a.createdAt)).reduce((sum, a) => sum + a.value, 0);
+      buckets.push({ label: d.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', ''), total });
+    }
+    return buckets;
+  })();
+  const maxBucket = Math.max(1, ...monthBuckets.map(b => b.total));
+
   const exportPdf = () => {
       const row = (l: string, v: number) => `<div class="row"><span>${l}</span><span class="v">${formatBRL(v)}</span></div>`;
       const html = `<!DOCTYPE html><html><head><meta charset="utf-8"/><style>
@@ -87,14 +130,51 @@ export const ExpensesScreen: React.FC = () => {
 
   return (
     <View style={styles.container}>
-      <ScrollView contentContainerStyle={[{ paddingTop: 12, paddingBottom: TAB_BAR_BOTTOM_OFFSET + 96 }, contentStyle]}>
-        <TouchableOpacity style={styles.exportBtn} onPress={exportPdf} activeOpacity={0.7}>
-          <Ionicons name="document-text-outline" size={18} color={theme.accentDark} />
-          <Text style={styles.exportText}>Exportar PDF</Text>
-        </TouchableOpacity>
+      <ScrollView contentContainerStyle={[{ paddingTop: 4, paddingBottom: TAB_BAR_BOTTOM_OFFSET + 96 }, contentStyle]}>
+        <View style={styles.topRow}>
+          <View style={{ flex: 1 }} />
+          <TopPill>
+            <TopPillButton icon="document-text-outline" label="Exportar PDF" onPress={exportPdf} />
+            {!readOnly && <TopPillButton icon="add" label="Novo abastecimento" onPress={() => navigation.navigate('Fuel', { financingId, readOnly, currentKm: car.currentKm })} />}
+          </TopPill>
+        </View>
+        <Text style={styles.largeTitle}>Gastos</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsRow}>
+          {PERIODS.map(pr => (
+            <PressableScale key={pr.key} onPress={() => setPeriod(pr.key)} style={[styles.chip, period === pr.key ? styles.chipActive : {}]}>
+              <Text style={[styles.chipText, period === pr.key && styles.chipTextActive]}>{pr.label}</Text>
+            </PressableScale>
+          ))}
+        </ScrollView>
+
+        <View style={styles.card}>
+          <Text style={styles.periodLabel}>{PERIODS.find(x => x.key === period)!.label.toUpperCase()}</Text>
+          <Text style={styles.periodValue}>{formatBRL(periodTotal)}</Text>
+          <View style={styles.chart}>
+            {monthBuckets.map((b, i) => (
+              <View key={i} style={styles.chartCol}>
+                <View style={[styles.chartBar, { height: Math.max(4, (b.total / maxBucket) * 72), opacity: b.total > 0 ? 1 : 0.25 }]} />
+                <Text style={styles.chartLabel}>{b.label}</Text>
+              </View>
+            ))}
+          </View>
+          <View style={styles.sep} />
+          <Row label="Lançamentos" value={String(periodCount)} theme={theme} />
+          <Row label="Média por mês" value={formatBRL(periodAvg)} theme={theme} />
+          <View style={styles.splitRow}>
+            <View style={styles.splitBox}>
+              <Text style={styles.splitLabel}>● Combustível</Text>
+              <Text style={styles.splitValue}>{formatBRL(periodFuel)}</Text>
+            </View>
+            <View style={styles.splitBox}>
+              <Text style={styles.splitLabel}>● Manutenção</Text>
+              <Text style={styles.splitValue}>{formatBRL(periodMaint)}</Text>
+            </View>
+          </View>
+        </View>
 
         <View style={[styles.card, styles.hero]}>
-          <Text style={styles.heroLabel}>GASTO MENSAL</Text>
+          <Text style={styles.heroLabel}>GASTO MENSAL ESTIMADO</Text>
           <Text style={styles.heroValue}>{formatBRL(monthly)}</Text>
         </View>
 
@@ -124,13 +204,7 @@ export const ExpensesScreen: React.FC = () => {
         </View>
       </ScrollView>
 
-      <TouchableOpacity
-        style={styles.fuelFab}
-        activeOpacity={0.85}
-        onPress={() => navigation.navigate('Fuel', { financingId, readOnly, currentKm: car.currentKm })}
-      >
-        <MaterialCommunityIcons name="gas-station" size={26} color="#000" />
-      </TouchableOpacity>
+      <FabPlus bottom={TAB_BAR_BOTTOM_OFFSET + 16} onPress={() => navigation.navigate('Fuel', { financingId, readOnly, currentKm: car.currentKm })} />
 
       <ExportSheet
         visible={exportHtml != null}
@@ -154,7 +228,24 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center' },
   exportBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, alignSelf: 'flex-end', marginHorizontal: 16, marginBottom: 12, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 12, backgroundColor: theme.card, ...theme.shadow },
   exportText: { fontSize: 14, fontWeight: '700', color: theme.accentDark },
-  card: { marginHorizontal: 16, marginBottom: 12, backgroundColor: theme.card, borderRadius: 16, padding: 16, ...theme.shadow },
+  card: { marginHorizontal: 16, marginBottom: 12, backgroundColor: theme.card, borderRadius: 24, padding: 18, ...theme.shadow },
+  topRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 6 },
+  largeTitle: { fontSize: 36, fontWeight: '900', letterSpacing: -0.6, color: theme.text, marginHorizontal: 16 },
+  chipsRow: { gap: 8, paddingHorizontal: 16, paddingVertical: 14 },
+  chip: { backgroundColor: theme.card, borderRadius: 999, paddingHorizontal: 16, paddingVertical: 9 },
+  chipActive: { backgroundColor: theme.primary },
+  chipText: { fontSize: 14, fontWeight: '700', color: theme.textSecondary },
+  chipTextActive: { color: theme.onPrimary },
+  periodLabel: { fontSize: 12, fontWeight: '800', letterSpacing: 0.6, color: theme.textSecondary },
+  periodValue: { fontSize: 36, fontWeight: '900', letterSpacing: -0.6, color: theme.text, marginTop: 4 },
+  chart: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, height: 104, marginTop: 16, marginBottom: 8 },
+  chartCol: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', gap: 6, height: '100%' },
+  chartBar: { width: 14, borderRadius: 7, backgroundColor: theme.primary },
+  chartLabel: { fontSize: 11, color: theme.textSecondary, fontWeight: '600' },
+  splitRow: { flexDirection: 'row', gap: 10, marginTop: 12 },
+  splitBox: { flex: 1, backgroundColor: theme.dark ? '#2C2C2E' : '#F2F2F7', borderRadius: 24, padding: 14, gap: 4 },
+  splitLabel: { fontSize: 13, color: theme.textSecondary, fontWeight: '600' },
+  splitValue: { fontSize: 17, fontWeight: '900', color: theme.text },
   hero: { alignItems: 'center', gap: 4, paddingVertical: 24 },
   heroLabel: { fontSize: 12, fontWeight: '800', letterSpacing: 0.6, color: theme.accentDark },
   heroValue: { fontSize: 34, fontWeight: '900', color: theme.text },
@@ -162,5 +253,4 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   sep: { height: StyleSheet.hairlineWidth, backgroundColor: theme.separator, marginVertical: 4 },
   navRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
   navRowText: { flex: 1, fontSize: 15, fontWeight: '600', color: theme.text },
-  fuelFab: { position: 'absolute', right: 20, bottom: TAB_BAR_BOTTOM_OFFSET + 16, width: 58, height: 58, borderRadius: 29, backgroundColor: theme.accent, alignItems: 'center', justifyContent: 'center', ...theme.shadowLg },
 });

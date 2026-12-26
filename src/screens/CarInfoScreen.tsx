@@ -16,6 +16,11 @@ import { sharingService, FinancingMember } from '../services/sharingService';
 import { adminService } from '../services/adminService';
 import { RootStackParamList, TAB_BAR_BOTTOM_OFFSET } from '../navigation';
 import { showAlert, showConfirm } from '../utils/dialogs';
+import { FabPlus, PressableScale, RoadRail, StatusPill } from '../components/ui';
+import { UpdateKmSheet } from '../components/UpdateKmSheet';
+import { maintenanceService } from '../services/maintenanceService';
+import { Maintenance } from '../types';
+import { formatDate } from '../utils/date';
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 
@@ -34,11 +39,14 @@ export const CarInfoScreen: React.FC = () => {
   const [sharePermission, setSharePermission] = useState<'view' | 'edit'>('view');
   const [userSuggestions, setUserSuggestions] = useState<string[]>([]);
   const [sharing, setSharing] = useState(false);
+  const [maintenances, setMaintenances] = useState<Maintenance[]>([]);
+  const [showKmSheet, setShowKmSheet] = useState(false);
 
   useFocusEffect(useCallback(() => {
     reload().catch(() => null);
     sharingService.getMembers(financingId).then(setMembers).catch(() => null);
     fuelService.listByCar(financingId).then(setFuel).catch(() => null);
+    maintenanceService.listByCar(financingId).then(setMaintenances).catch(() => null);
   }, [financingId, reload]));
 
   useEffect(() => {
@@ -106,6 +114,94 @@ export const CarInfoScreen: React.FC = () => {
               <Ionicons name="car-sport" size={56} color={theme.accentDark} />
             </View>
           )}
+        </View>
+
+
+        <View style={styles.heroCard}>
+          <View style={styles.heroHead}>
+            <Text style={styles.heroName} numberOfLines={1}>
+              {[car.carName, car.year].filter(Boolean).join(' ')}
+            </Text>
+            <Ionicons name="chevron-forward" size={18} color={theme.textTertiary} />
+          </View>
+          {[car.brand, car.model].filter(Boolean).length > 0 && (
+            <Text style={styles.heroSub}>{[car.brand, car.model].filter(Boolean).join(' ')}</Text>
+          )}
+          <View style={styles.heroSep} />
+          <Text style={styles.kmLabel}>Quilometragem atual</Text>
+          <View style={styles.kmRow}>
+            <Text style={styles.kmValue}>{car.currentKm.toLocaleString('pt-BR')} km</Text>
+            {!readOnly && (
+              <PressableScale onPress={() => setShowKmSheet(true)}>
+                <Text style={styles.updateKm}>Atualizar km</Text>
+              </PressableScale>
+            )}
+          </View>
+        </View>
+
+        <Text style={styles.roadTitle}>Sua estrada</Text>
+        <View style={styles.roadWrap}>
+          <RoadRail />
+          <View style={{ flex: 1, gap: 10 }}>
+            {(() => {
+              const events = [
+                ...fuel.slice(0, 4).map(f => ({
+                  key: `fuel-${f.id}`,
+                  date: f.date ?? f.createdAt,
+                  icon: 'water-outline' as const,
+                  title: `Abastecimento${f.fuelType ? ` · ${f.fuelType}` : ''}`,
+                  meta: [
+                    f.date != null ? formatDate(f.date) : null,
+                    f.km != null ? `${f.km.toLocaleString('pt-BR')} km` : null,
+                    formatBRL(f.totalValue),
+                    f.liters != null ? `${f.liters.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} L` : null,
+                  ].filter(Boolean).join(' · '),
+                  badge: f.fullTank ? 'Tanque cheio' : null,
+                })),
+                ...maintenances.filter(m => m.status === 'done').slice(0, 3).map(m => ({
+                  key: `maint-${m.id}`,
+                  date: m.serviceDate ?? m.createdAt,
+                  icon: 'construct-outline' as const,
+                  title: m.description,
+                  meta: [
+                    m.serviceDate != null ? formatDate(m.serviceDate) : null,
+                    m.kmAtService != null ? `${m.kmAtService.toLocaleString('pt-BR')} km` : null,
+                    formatBRL(m.totalValue),
+                  ].filter(Boolean).join(' · '),
+                  badge: null as string | null,
+                })),
+                ...maintenances.filter(m => m.status === 'pending').slice(0, 2).map(m => ({
+                  key: `pend-${m.id}`,
+                  date: m.dueDate ?? m.createdAt,
+                  icon: 'alert-circle-outline' as const,
+                  title: m.description,
+                  meta: [
+                    m.dueKm != null ? `até ${m.dueKm.toLocaleString('pt-BR')} km` : null,
+                    m.dueDate != null ? formatDate(m.dueDate) : null,
+                  ].filter(Boolean).join(' · ') || 'Sem previsão',
+                  badge: 'Pendente' as string | null,
+                })),
+              ].sort((a, b) => b.date - a.date).slice(0, 6);
+              if (events.length === 0) {
+                return (
+                  <View style={styles.roadCard}>
+                    <Text style={styles.roadCardTitle}>Sua jornada começa aqui</Text>
+                    <Text style={styles.roadCardMeta}>Registre o primeiro cuidado com seu carro.</Text>
+                  </View>
+                );
+              }
+              return events.map(ev => (
+                <View key={ev.key} style={styles.roadCard}>
+                  <View style={styles.roadCardHead}>
+                    <Ionicons name={ev.icon} size={16} color={theme.textSecondary} />
+                    <Text style={styles.roadCardTitle} numberOfLines={1}>{ev.title}</Text>
+                    {ev.badge ? <StatusPill label={ev.badge} tone={ev.badge === 'Pendente' ? 'warning' : 'success'} /> : null}
+                  </View>
+                  <Text style={styles.roadCardMeta}>{ev.meta}</Text>
+                </View>
+              ));
+            })()}
+          </View>
         </View>
 
         {!readOnly && (
@@ -183,13 +279,14 @@ export const CarInfoScreen: React.FC = () => {
         )}
       </ScrollView>
 
-      <TouchableOpacity
-        style={styles.fuelFab}
-        activeOpacity={0.85}
-        onPress={() => navigation.navigate('Fuel', { financingId, readOnly, currentKm: car.currentKm })}
-      >
-        <MaterialCommunityIcons name="gas-station" size={26} color="#000" />
-      </TouchableOpacity>
+      <FabPlus bottom={TAB_BAR_BOTTOM_OFFSET + 16} onPress={() => navigation.navigate('Fuel', { financingId, readOnly, currentKm: car.currentKm })} />
+      <UpdateKmSheet
+        visible={showKmSheet}
+        financingId={financingId}
+        currentKm={car.currentKm}
+        onClose={() => setShowKmSheet(false)}
+        onSaved={() => { setShowKmSheet(false); reload().catch(() => null); }}
+      />
 
       <Modal visible={showShareModal} transparent animationType="fade" onRequestClose={() => { setShowShareModal(false); setShareUsername(''); setUserSuggestions([]); }}>
         <View style={styles.modalOverlay}>
@@ -256,14 +353,28 @@ const Row: React.FC<{ label: string; value: string; theme: Theme }> = ({ label, 
 const makeStyles = (theme: Theme) => StyleSheet.create({
   container: { flex: 1, backgroundColor: theme.bg },
   center: { alignItems: 'center', justifyContent: 'center' },
-  fuelFab: { position: 'absolute', right: 20, bottom: TAB_BAR_BOTTOM_OFFSET + 16, width: 58, height: 58, borderRadius: 29, backgroundColor: theme.accent, alignItems: 'center', justifyContent: 'center', ...theme.shadowLg },
-  photoWrap: { marginHorizontal: 16, marginBottom: 12, borderRadius: 20, overflow: 'hidden', ...theme.shadow },
+  heroCard: { marginHorizontal: 16, marginBottom: 18, backgroundColor: theme.card, borderRadius: 24, padding: 18, gap: 4, ...theme.shadow },
+  heroHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  heroName: { flex: 1, fontSize: 19, fontWeight: '800', color: theme.text },
+  heroSub: { fontSize: 14, color: theme.textSecondary },
+  heroSep: { height: StyleSheet.hairlineWidth, backgroundColor: theme.separator, marginVertical: 10 },
+  kmLabel: { fontSize: 14, color: theme.textSecondary },
+  kmRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  kmValue: { fontSize: 36, fontWeight: '900', letterSpacing: -0.6, color: theme.text },
+  updateKm: { fontSize: 15, fontWeight: '700', color: theme.text, paddingVertical: 8 },
+  roadTitle: { fontSize: 24, fontWeight: '900', letterSpacing: -0.4, color: theme.text, marginHorizontal: 16, marginBottom: 12 },
+  roadWrap: { flexDirection: 'row', gap: 12, marginHorizontal: 16, marginBottom: 18 },
+  roadCard: { backgroundColor: theme.card, borderRadius: 20, padding: 14, gap: 4, ...theme.shadow },
+  roadCardHead: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  roadCardTitle: { flex: 1, fontSize: 15, fontWeight: '800', color: theme.text },
+  roadCardMeta: { fontSize: 13, color: theme.textSecondary, lineHeight: 18 },
+  photoWrap: { marginHorizontal: 16, marginBottom: 12, borderRadius: 24, overflow: 'hidden', ...theme.shadow },
   photo: { width: '100%', height: 200 },
   photoPlaceholder: { backgroundColor: theme.accentSubtle, alignItems: 'center', justifyContent: 'center' },
   actionsRow: { flexDirection: 'row', gap: 12, marginHorizontal: 16, marginBottom: 12 },
   actionBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: theme.card, borderRadius: 14, paddingVertical: 12, ...theme.shadow },
   actionText: { fontSize: 15, fontWeight: '700', color: theme.accentDark },
-  card: { marginHorizontal: 16, marginBottom: 12, backgroundColor: theme.card, borderRadius: 16, padding: 16, ...theme.shadow },
+  card: { marginHorizontal: 16, marginBottom: 12, backgroundColor: theme.card, borderRadius: 24, padding: 18, ...theme.shadow },
   sep: { height: StyleSheet.hairlineWidth, backgroundColor: theme.separator },
   modalOverlay: { flex: 1, backgroundColor: '#00000070', alignItems: 'center', justifyContent: 'center', padding: 32 },
   shareModal: { width: '100%', maxWidth: 400, backgroundColor: theme.card, borderRadius: 20, padding: 24, gap: 12 },

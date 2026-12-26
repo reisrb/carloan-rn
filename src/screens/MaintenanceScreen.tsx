@@ -13,8 +13,31 @@ import { ExportSheet } from '../components/ExportSheet';
 import { TAB_BAR_BOTTOM_OFFSET } from '../navigation';
 import { formatDate, daysUntil } from '../utils/date';
 import { showConfirm, showAlert } from '../utils/dialogs';
+import { FabPlus, PressableScale, StatusPill, TopPill, TopPillButton, PillTone } from '../components/ui';
 
-type PendingBadge = { label: string; color: string };
+type GroupKey = 'agora' | 'embreve' | 'emdia' | 'semregistro';
+const GROUP_META: { key: GroupKey; label: string; icon: React.ComponentProps<typeof Ionicons>['name']; tone: PillTone }[] = [
+  { key: 'agora', label: 'Agora', icon: 'warning-outline', tone: 'danger' },
+  { key: 'embreve', label: 'Em breve', icon: 'time-outline', tone: 'warning' },
+  { key: 'emdia', label: 'Em dia', icon: 'checkmark-circle-outline', tone: 'success' },
+  { key: 'semregistro', label: 'Sem registro', icon: 'ellipse-outline', tone: 'neutral' },
+];
+
+function iconForMaintenance(description: string): React.ComponentProps<typeof Ionicons>['name'] {
+  const d = description.toLowerCase();
+  if (d.includes('óleo') || d.includes('oleo')) return 'water-outline';
+  if (d.includes('filtro')) return 'funnel-outline';
+  if (d.includes('pneu')) return 'disc-outline';
+  if (d.includes('bateria')) return 'battery-half-outline';
+  if (d.includes('freio') || d.includes('pastilha')) return 'disc';
+  if (d.includes('correia') || d.includes('corrente')) return 'git-compare-outline';
+  if (d.includes('vela') || d.includes('igni')) return 'flash-outline';
+  if (d.includes('ar-condicionado') || d.includes('cabine')) return 'snow-outline';
+  if (d.includes('suspens') || d.includes('amortecedor')) return 'car-outline';
+  return 'construct-outline';
+}
+
+type PendingBadge = { label: string; color: string; tone: PillTone; group: GroupKey };
 
 export const MaintenanceScreen: React.FC = () => {
   const theme = useTheme();
@@ -38,14 +61,15 @@ export const MaintenanceScreen: React.FC = () => {
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
   const pendingBadge = (m: Maintenance): PendingBadge => {
-    if (m.dueKm != null && currentKm >= m.dueKm) return { label: 'Vencida', color: '#FF3B30' };
+    if (m.dueKm == null && m.dueDate == null) return { label: 'Sem registro', color: theme.textSecondary, tone: 'neutral', group: 'semregistro' };
+    if (m.dueKm != null && currentKm >= m.dueKm) return { label: 'Vencida', color: '#FF3B30', tone: 'danger', group: 'agora' };
     if (m.dueDate != null) {
       const d = daysUntil(m.dueDate);
-      if (d < 0) return { label: 'Vencida', color: '#FF3B30' };
-      if (d <= 15) return { label: `Vence em ${d}d`, color: theme.orange };
+      if (d < 0) return { label: 'Vencida', color: '#FF3B30', tone: 'danger', group: 'agora' };
+      if (d <= 15) return { label: 'Em breve', color: theme.orange, tone: 'warning', group: 'embreve' };
     }
-    if (m.dueKm != null && m.dueKm - currentKm <= 1000) return { label: `Faltam ${(m.dueKm - currentKm).toLocaleString('pt-BR')} km`, color: theme.orange };
-    return { label: 'Em dia', color: '#22C55E' };
+    if (m.dueKm != null && m.dueKm - currentKm <= 1000) return { label: 'Em breve', color: theme.orange, tone: 'warning', group: 'embreve' };
+    return { label: 'Em dia', color: '#22C55E', tone: 'success', group: 'emdia' };
   };
 
   const openNew = () => { setEditing(null); setForceDone(false); setShowSheet(true); };
@@ -130,42 +154,73 @@ export const MaintenanceScreen: React.FC = () => {
 
   return (
     <View style={styles.container}>
-      <ScrollView contentContainerStyle={[{ paddingTop: 12, paddingBottom: TAB_BAR_BOTTOM_OFFSET + 80 }, contentStyle]}>
-        {items.length > 0 && (
-          <TouchableOpacity style={styles.exportBtn} onPress={exportPdf} activeOpacity={0.7}>
-            <Ionicons name="document-text-outline" size={18} color={theme.accentDark} />
-            <Text style={styles.exportText}>Exportar PDF</Text>
-          </TouchableOpacity>
+      <ScrollView contentContainerStyle={[{ paddingTop: 4, paddingBottom: TAB_BAR_BOTTOM_OFFSET + 80 }, contentStyle]}>
+        <View style={styles.topRow}>
+          <View style={{ flex: 1 }} />
+          <TopPill>
+            {items.length > 0 && <TopPillButton icon="document-text-outline" label="Exportar PDF" onPress={exportPdf} />}
+            {!readOnly && <TopPillButton icon="add" label="Nova manutenção" onPress={openNew} />}
+          </TopPill>
+        </View>
+        <Text style={styles.largeTitle}>Manutenções</Text>
+        {car && (
+          <>
+            <Text style={styles.carLine}>{[car.carName, car.year].filter(Boolean).join(' ')}</Text>
+            <Text style={styles.kmLine}>{car.currentKm.toLocaleString('pt-BR')} km</Text>
+          </>
         )}
-        <Text style={styles.sectionTitle}>Pendentes</Text>
-        {pending.length === 0 ? (
-          <Text style={styles.emptyLine}>Nenhuma manutenção pendente.</Text>
-        ) : pending.map(m => {
-          const badge = pendingBadge(m);
+        {pending.length === 0 && done.length === 0 ? (
+          <Text style={styles.emptyLine}>Nenhuma manutenção registrada. Toque em + para adicionar.</Text>
+        ) : GROUP_META.map(group => {
+          const groupItems = pending.filter(m => pendingBadge(m).group === group.key);
+          if (groupItems.length === 0) return null;
           return (
-            <TouchableOpacity key={m.id} style={styles.card} activeOpacity={0.7} onPress={() => openEdit(m)}>
-              <View style={styles.cardHead}>
-                <Text style={styles.cardTitle} numberOfLines={2}>{m.description}</Text>
-                <View style={[styles.badge, { backgroundColor: badge.color + '22' }]}>
-                  <Text style={[styles.badgeText, { color: badge.color }]}>{badge.label}</Text>
-                </View>
+            <View key={group.key} style={{ marginTop: 18 }}>
+              <View style={styles.groupHead}>
+                <Ionicons name={group.icon} size={18} color={group.tone === 'danger' ? theme.danger : group.tone === 'warning' ? theme.warning : group.tone === 'success' ? theme.success : theme.textSecondary} />
+                <Text style={styles.groupTitle}>{group.label}</Text>
+                <View style={{ flex: 1 }} />
+                <Text style={styles.groupCount}>{groupItems.length}</Text>
+                <Ionicons name="chevron-down" size={16} color={theme.textSecondary} />
               </View>
-              <Text style={styles.cardMeta}>
-                {[m.dueKm != null ? `${m.dueKm.toLocaleString('pt-BR')} km` : null, m.dueDate != null ? formatDate(m.dueDate) : null].filter(Boolean).join(' · ') || 'Sem previsão'}
-              </Text>
-              {!readOnly && (
-                <View style={styles.pendingActions}>
-                  <TouchableOpacity style={styles.concludeBtn} onPress={() => openConclude(m)}>
-                    <Ionicons name="checkmark-circle-outline" size={16} color={theme.accentDark} />
-                    <Text style={styles.concludeText}>Concluir</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity style={styles.deleteRow} onPress={() => remove(m)}>
-                    <Ionicons name="trash-outline" size={14} color={theme.spend} />
-                    <Text style={styles.deleteText}>Excluir</Text>
-                  </TouchableOpacity>
-                </View>
-              )}
-            </TouchableOpacity>
+              <View style={styles.groupCard}>
+                {groupItems.map((m, idx) => {
+                  const badge = pendingBadge(m);
+                  return (
+                    <View key={m.id}>
+                      {idx > 0 && <View style={styles.groupSep} />}
+                      <PressableScale onPress={() => openEdit(m)} style={styles.groupRow}>
+                        <Ionicons name={iconForMaintenance(m.description)} size={24} color={theme.textSecondary} />
+                        <View style={{ flex: 1, gap: 2 }}>
+                          <Text style={styles.cardTitle} numberOfLines={2}>{m.description}</Text>
+                          <Text style={styles.cardMeta}>
+                            {badge.group === 'semregistro'
+                              ? 'Prazo ainda não definido'
+                              : [
+                                  m.dueKm != null ? (currentKm >= m.dueKm ? `Passou ${(currentKm - m.dueKm).toLocaleString('pt-BR')} km` : `Faltam ${(m.dueKm - currentKm).toLocaleString('pt-BR')} km`) : null,
+                                  m.dueDate != null ? formatDate(m.dueDate) : null,
+                                ].filter(Boolean).join(' · ') || 'Sem previsão'}
+                          </Text>
+                          {!readOnly && (
+                            <View style={styles.pendingActions}>
+                              <TouchableOpacity style={styles.concludeBtn} onPress={() => openConclude(m)}>
+                                <Ionicons name="checkmark-circle-outline" size={16} color={theme.text} />
+                                <Text style={styles.concludeText}>Concluir</Text>
+                              </TouchableOpacity>
+                              <TouchableOpacity style={styles.deleteRow} onPress={() => remove(m)}>
+                                <Ionicons name="trash-outline" size={14} color={theme.spend} />
+                                <Text style={styles.deleteText}>Excluir</Text>
+                              </TouchableOpacity>
+                            </View>
+                          )}
+                        </View>
+                        <StatusPill label={badge.label} tone={badge.tone} icon={group.icon} />
+                      </PressableScale>
+                    </View>
+                  );
+                })}
+              </View>
+            </View>
           );
         })}
 
@@ -212,11 +267,7 @@ export const MaintenanceScreen: React.FC = () => {
         ))}
       </ScrollView>
 
-      {!readOnly && (
-        <TouchableOpacity style={[styles.fab, { bottom: TAB_BAR_BOTTOM_OFFSET + 16 }]} onPress={openNew} activeOpacity={0.85}>
-          <Ionicons name="add" size={30} color="#000" />
-        </TouchableOpacity>
-      )}
+      {!readOnly && <FabPlus bottom={TAB_BAR_BOTTOM_OFFSET + 16} onPress={openNew} />}
 
       <AddMaintenanceSheet
         visible={showSheet}
@@ -248,11 +299,21 @@ const Detail: React.FC<{ label: string; value: string; theme: Theme }> = ({ labe
 const makeStyles = (theme: Theme) => StyleSheet.create({
   container: { flex: 1, backgroundColor: theme.bg },
   center: { alignItems: 'center', justifyContent: 'center' },
-  sectionTitle: { fontSize: 20, fontWeight: '900', color: theme.text, marginHorizontal: 16, marginBottom: 10 },
+  sectionTitle: { fontSize: 22, fontWeight: '900', letterSpacing: -0.3, color: theme.text, marginHorizontal: 16, marginBottom: 10 },
+  topRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 6 },
+  largeTitle: { fontSize: 36, fontWeight: '900', letterSpacing: -0.6, color: theme.text, marginHorizontal: 16 },
+  carLine: { fontSize: 19, fontWeight: '800', color: theme.text, marginHorizontal: 16, marginTop: 14 },
+  kmLine: { fontSize: 16, color: theme.textSecondary, marginHorizontal: 16, marginTop: 2 },
+  groupHead: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 16, marginBottom: 10 },
+  groupTitle: { fontSize: 18, fontWeight: '800', color: theme.text },
+  groupCount: { fontSize: 15, color: theme.textSecondary, fontWeight: '600' },
+  groupCard: { marginHorizontal: 16, backgroundColor: theme.card, borderRadius: 24, overflow: 'hidden', ...theme.shadow },
+  groupSep: { height: StyleSheet.hairlineWidth, backgroundColor: theme.separator, marginLeft: 58 },
+  groupRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 14, padding: 16 },
   exportBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, alignSelf: 'flex-end', marginHorizontal: 16, marginBottom: 12, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 12, backgroundColor: theme.card, ...theme.shadow },
   exportText: { fontSize: 14, fontWeight: '700', color: theme.accentDark },
   emptyLine: { fontSize: 14, color: theme.textSecondary, marginHorizontal: 20, marginBottom: 8 },
-  card: { marginHorizontal: 16, marginBottom: 10, backgroundColor: theme.card, borderRadius: 16, padding: 16, ...theme.shadow },
+  card: { marginHorizontal: 16, marginBottom: 10, backgroundColor: theme.card, borderRadius: 24, padding: 18, ...theme.shadow },
   cardHead: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 },
   cardTitle: { flex: 1, fontSize: 15, fontWeight: '700', color: theme.text },
   cardTotal: { fontSize: 16, fontWeight: '900', color: theme.text },
@@ -271,8 +332,4 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   concludeText: { fontSize: 13, fontWeight: '700', color: theme.accentDark },
   deleteRow: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', marginTop: 10 },
   deleteText: { fontSize: 13, fontWeight: '600', color: theme.spend },
-  fab: {
-    position: 'absolute', right: 20, width: 58, height: 58, borderRadius: 29,
-    backgroundColor: theme.accent, alignItems: 'center', justifyContent: 'center', ...theme.shadowLg,
-  },
 });

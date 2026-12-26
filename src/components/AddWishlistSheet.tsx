@@ -84,7 +84,7 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16, paddingTop: 20, backgroundColor: theme.card, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: theme.border },
   headerTitle: { fontSize: 17, fontWeight: '800', color: theme.text },
   body: { padding: 16, gap: 12, paddingBottom: 40 },
-  card: { backgroundColor: theme.card, borderRadius: 16, overflow: 'hidden', ...theme.shadow },
+  card: { backgroundColor: theme.card, borderRadius: 24, overflow: 'hidden', ...theme.shadow },
   input: { fontSize: 16, color: theme.text, paddingHorizontal: 16, paddingVertical: 14 },
   sep: { height: StyleSheet.hairlineWidth, backgroundColor: theme.separator, marginHorizontal: 16 },
   fieldRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, gap: 12 },
@@ -95,6 +95,6 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   segmentBtnActive: { backgroundColor: theme.card, ...theme.shadow },
   segmentText: { fontSize: 14, fontWeight: '600', color: theme.textSecondary },
   segmentTextActive: { color: theme.text, fontWeight: '800' },
-  saveBtn: { backgroundColor: theme.accent, borderRadius: 16, paddingVertical: 16, alignItems: 'center', marginTop: 8, ...theme.shadowMd },
+  saveBtn: { backgroundColor: theme.accent, borderRadius: 24, paddingVertical: 16, alignItems: 'center', marginTop: 8, ...theme.shadowMd },
   saveBtnText: { fontSize: 16, fontWeight: '800', color: '#000' },
 });

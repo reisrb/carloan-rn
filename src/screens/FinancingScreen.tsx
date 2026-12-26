@@ -177,7 +177,7 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   emptySub: { fontSize: 14, color: theme.textSecondary, textAlign: 'center', lineHeight: 20 },
   emptyBtn: { marginTop: 12, backgroundColor: theme.accent, borderRadius: 14, paddingHorizontal: 24, paddingVertical: 13, ...theme.shadowMd },
   emptyBtnText: { fontSize: 15, fontWeight: '800', color: '#000' },
-  card: { marginHorizontal: 16, marginBottom: 12, backgroundColor: theme.card, borderRadius: 16, padding: 16, ...theme.shadow },
+  card: { marginHorizontal: 16, marginBottom: 12, backgroundColor: theme.card, borderRadius: 24, padding: 16, ...theme.shadow },
   progressHeader: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10 },
   progressLabel: { fontSize: 14, fontWeight: '600', color: theme.text },
   progressPct: { fontSize: 14, fontWeight: '800', color: theme.accentDark },

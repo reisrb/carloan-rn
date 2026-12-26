@@ -202,7 +202,7 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   segActive: { backgroundColor: theme.accent },
   segText: { fontSize: 13, fontWeight: '600', color: theme.textSecondary },
   segTextActive: { color: '#000', fontWeight: '700' },
-  card: { marginHorizontal: 16, marginBottom: 12, backgroundColor: theme.card, borderRadius: 16, overflow: 'hidden', ...theme.shadow },
+  card: { marginHorizontal: 16, marginBottom: 12, backgroundColor: theme.card, borderRadius: 24, overflow: 'hidden', ...theme.shadow },
   resultCard: { padding: 16, borderWidth: 1.5, borderColor: theme.accentBorder },
   resultSep: { height: StyleSheet.hairlineWidth, backgroundColor: theme.separator, marginVertical: 6 },
   sectionHeader: { fontSize: 12, fontWeight: '700', color: theme.textSecondary, marginHorizontal: 16, marginBottom: 8, letterSpacing: 0.5 },
