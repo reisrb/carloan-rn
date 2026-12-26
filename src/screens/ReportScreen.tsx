@@ -62,8 +62,8 @@ export const ReportScreen: React.FC = () => {
       return `
         <tr>
           <td style="border-bottom: 1px solid #e0e0e0; padding: 8px; text-align: center;">${i.number}</td>
-          <td style="border-bottom: 1px solid #e0e0e0; padding: 8px;">${formatDateShort(i.dueDate)}</td>
-          <td style="border-bottom: 1px solid #e0e0e0; padding: 8px; text-align: right; font-weight: bold;">${formatBRL(i.amount)}</td>
+          <td style="border-bottom: 1px solid #e0e0e0; padding: 8px;">${formatDateShort(i.payment?.paidDate ?? i.dueDate)}</td>
+          <td style="border-bottom: 1px solid #e0e0e0; padding: 8px; text-align: right; font-weight: bold;">${formatBRL(i.payment?.paidAmount ?? i.amount)}</td>
           <td style="border-bottom: 1px solid #e0e0e0; padding: 8px; text-align: right; color: ${statusColor}; font-weight: bold;">${statusLabel}</td>
         </tr>
       `;
@@ -172,8 +172,8 @@ export const ReportScreen: React.FC = () => {
             return (
               <View key={i.id} style={styles.tableRow}>
                 <Text style={[styles.td, { width: 36 }]}>{i.number}</Text>
-                <Text style={[styles.td, { width: 76 }]}>{formatDateShort(i.dueDate)}</Text>
-                <Text style={[styles.td, { flex: 1, textAlign: 'right', fontWeight: '600' }]}>{formatBRL(i.amount)}</Text>
+                <Text style={[styles.td, { width: 76 }]}>{formatDateShort(i.payment?.paidDate ?? i.dueDate)}</Text>
+                <Text style={[styles.td, { flex: 1, textAlign: 'right', fontWeight: '600' }]}>{formatBRL(i.payment?.paidAmount ?? i.amount)}</Text>
                 <Text style={[styles.td, { width: 86, textAlign: 'right', color: STATUS_COLORS[status], fontWeight: '700' }]}>
                   {STATUS_LABELS[status]}
                 </Text>

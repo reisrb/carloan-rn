@@ -15,9 +15,10 @@ import { financingService } from '../services/financingService';
 import { installmentService } from '../services/installmentService';
 import { imageService } from '../services/imageService';
 import { CurrencyInput } from '../components/CurrencyInput';
+import { EditInstallmentSheet } from '../components/EditInstallmentSheet';
 import { StatusBadge } from '../components/StatusBadge';
 import { RootStackParamList, TAB_BAR_BOTTOM_OFFSET } from '../navigation';
-import { formatDate } from '../utils/date';
+import { formatDate, parseDate } from '../utils/date';
 import { showAlert, showConfirm } from '../utils/dialogs';
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
@@ -34,7 +35,9 @@ export const InstallmentDetailScreen: React.FC = () => {
   const [installment, setInstallment] = useState<Installment | null>(null);
   const [loading, setLoading] = useState(true);
   const [showPayDialog, setShowPayDialog] = useState(false);
+  const [showEditSheet, setShowEditSheet] = useState(false);
   const [payCents, setPayCents] = useState(0);
+  const [payDateText, setPayDateText] = useState('');
   const [payNote, setPayNote] = useState('');
   const [paying, setPaying] = useState(false);
   const [receiptUrls, setReceiptUrls] = useState<Record<string, string>>({});
@@ -72,15 +75,18 @@ export const InstallmentDetailScreen: React.FC = () => {
 
   const openPayDialog = () => {
     setPayCents(Math.round(installment.amount * 100));
+    setPayDateText(formatDate(Date.now()));
     setPayNote('');
     setShowPayDialog(true);
   };
 
   const confirmPay = async () => {
     if (payCents <= 0) { showAlert('Erro', 'Informe o valor pago.'); return; }
+    const paidDate = parseDate(payDateText);
+    if (paidDate == null) { showAlert('Erro', 'Informe a data de pagamento no formato dd/mm/aaaa.'); return; }
     setPaying(true);
     try {
-      await installmentService.markAsPaid(installment.id, Date.now(), payCents / 100, payNote);
+      await installmentService.markAsPaid(installment.id, paidDate, payCents / 100, payNote);
       setShowPayDialog(false);
       await load();
     } catch (e: any) {
@@ -135,12 +141,22 @@ export const InstallmentDetailScreen: React.FC = () => {
             <Ionicons name="chevron-back" size={28} color={theme.text} />
           </TouchableOpacity>
           <Text style={styles.topTitle}>Parcela {installment.number}</Text>
-          <View style={{ width: 36 }} />
+          {!readOnly ? (
+            <TouchableOpacity
+              onPress={() => setShowEditSheet(true)}
+              style={styles.editBtn}
+              accessibilityLabel="Editar parcela"
+            >
+              <Ionicons name="pencil" size={18} color={theme.text} />
+            </TouchableOpacity>
+          ) : (
+            <View style={{ width: 36 }} />
+          )}
         </View>
 
         <View style={[styles.card, { alignItems: 'center', gap: 6 }]}>
           <StatusBadge status={status} />
-          <Text style={styles.bigAmount}>{formatBRL(installment.amount)}</Text>
+          <Text style={styles.bigAmount}>{formatBRL(payment?.paidAmount ?? installment.amount)}</Text>
           <Text style={styles.dueDate}>Vencimento {formatDate(installment.dueDate)}</Text>
         </View>
 
@@ -149,6 +165,13 @@ export const InstallmentDetailScreen: React.FC = () => {
           <Row label="Juros" value={formatBRL(installment.interestAmount)} theme={theme} />
           <Row label="Saldo devedor após" value={formatBRL(installment.remainingBalance)} theme={theme} />
         </View>
+
+        {!readOnly && (
+          <TouchableOpacity style={styles.editRowBtn} onPress={() => setShowEditSheet(true)} accessibilityLabel="Editar parcela">
+            <Ionicons name="pencil" size={16} color={theme.text} />
+            <Text style={styles.editRowBtnText}>Editar parcela</Text>
+          </TouchableOpacity>
+        )}
 
         {!payment && !readOnly && (
           <TouchableOpacity style={styles.payBtn} onPress={openPayDialog}>
@@ -204,6 +227,22 @@ export const InstallmentDetailScreen: React.FC = () => {
               <Text style={styles.payFieldLabel}>Valor pago</Text>
               <CurrencyInput cents={payCents} onChange={setPayCents} />
             </View>
+            <View style={styles.payField}>
+              <Text style={styles.payFieldLabel}>Pago em</Text>
+              <TextInput
+                style={styles.payDateInput}
+                value={payDateText}
+                onChangeText={t => {
+                  const d = t.replace(/\D/g, '').slice(0, 8);
+                  setPayDateText(d.length > 4 ? `${d.slice(0, 2)}/${d.slice(2, 4)}/${d.slice(4)}` : d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d);
+                }}
+                keyboardType="numeric"
+                placeholder="dd/mm/aaaa"
+                placeholderTextColor={theme.textSecondary}
+                maxLength={10}
+                selectTextOnFocus
+              />
+            </View>
             <TextInput
               style={styles.noteInput}
               value={payNote}
@@ -222,6 +261,13 @@ export const InstallmentDetailScreen: React.FC = () => {
           </View>
         </View>
       </Modal>
+
+      <EditInstallmentSheet
+        visible={showEditSheet}
+        installment={installment}
+        onClose={() => setShowEditSheet(false)}
+        onSaved={() => { setShowEditSheet(false); load().catch(() => null); }}
+      />
 
       <Modal visible={!!fullscreenUrl} transparent animationType="fade" onRequestClose={() => setFullscreenUrl(null)}>
         <View style={styles.fullscreenOverlay}>
@@ -247,6 +293,17 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center' },
   topBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, marginBottom: 12 },
   backBtn: { padding: 4 },
+  editBtn: {
+    width: 36, height: 36, borderRadius: 18, backgroundColor: theme.card,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  editRowBtn: {
+    flexDirection: 'row', gap: 8, marginHorizontal: 16, marginBottom: 12,
+    backgroundColor: theme.card, borderRadius: 999, paddingVertical: 14,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  editRowBtnText: { fontSize: 15, fontWeight: '700', color: theme.text },
+  payDateInput: { flex: 1, fontSize: 16, fontWeight: '700', color: theme.text, paddingVertical: 14, textAlign: 'right' },
   topTitle: { flex: 1, fontSize: 28, fontWeight: '800', color: theme.text, textAlign: 'left', letterSpacing: -0.5 },
   card: { marginHorizontal: 16, marginBottom: 12, backgroundColor: theme.card, borderRadius: 24, padding: 16 },
   cardTitle: { fontSize: 13, fontWeight: '700', color: theme.textSecondary, letterSpacing: 0.5, textTransform: 'uppercase', marginBottom: 4 },

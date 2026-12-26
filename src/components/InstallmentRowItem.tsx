@@ -29,10 +29,14 @@ export const InstallmentRowItem: React.FC<Props> = ({ installment, readOnly, onP
       <Ionicons name={STATUS_ICONS[status]} size={22} color={color} />
       <View style={styles.body}>
         <Text style={styles.number}>Parcela {installment.number}</Text>
-        <Text style={styles.date}>{formatDate(installment.dueDate)}</Text>
+        <Text style={styles.date}>
+          {installment.payment
+            ? `Pago em ${formatDate(installment.payment.paidDate)}`
+            : formatDate(installment.dueDate)}
+        </Text>
       </View>
       <View style={styles.right}>
-        <Text style={styles.amount}>{formatBRL(installment.amount)}</Text>
+        <Text style={styles.amount}>{formatBRL(installment.payment?.paidAmount ?? installment.amount)}</Text>
         <View style={styles.rightSub}>
           <Text style={styles.balance}>Saldo {formatBRL(installment.remainingBalance)}</Text>
           {readOnly && status !== 'paid' && (
