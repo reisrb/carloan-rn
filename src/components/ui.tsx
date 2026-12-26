@@ -1,4 +1,4 @@
-import React, { useMemo, useRef } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   Animated, Platform, Pressable, StyleSheet, Text, Vibration, View, ViewStyle,
 } from 'react-native';
@@ -114,15 +114,39 @@ const stylesPill = StyleSheet.create({
   text: { fontSize: 12, fontWeight: '700' },
 });
 
-/** Vertical "road" rail with dashed lane markings and a top-down car. */
-export const RoadRail: React.FC<{ height?: number }> = () => {
+const DASH_HEIGHT = 18;
+const DASH_GAP = 14;
+const LANE_TOP = 46; // room for the car at the top
+const ROAD_PADDING = 6;
+/** Cap the rendered dashes; beyond this the spacing grows instead of the view count. */
+const MAX_DASHES = 400;
+
+/**
+ * Vertical "road" rail with dashed lane markings and a top-down car.
+ * The rail stretches to the full height of the list beside it, and the
+ * dashes are generated from that measured height, so the lane markings
+ * run from the top to the last item however long the list gets.
+ */
+export const RoadRail: React.FC<{ height?: number }> = ({ height: heightProp }) => {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  const [measuredHeight, setMeasuredHeight] = useState(0);
+  const height = heightProp ?? measuredHeight;
+  const usable = Math.max(0, height - ROAD_PADDING * 2 - LANE_TOP);
+  const step = Math.max(DASH_HEIGHT + DASH_GAP, usable / MAX_DASHES);
+  const dashCount = usable > 0 ? Math.floor(usable / step) + 1 : 0;
   return (
-    <View style={styles.road} pointerEvents="none">
+    <View
+      style={styles.road}
+      pointerEvents="none"
+      onLayout={(e) => {
+        const h = e.nativeEvent.layout.height;
+        if (Math.abs(h - measuredHeight) > 1) setMeasuredHeight(h);
+      }}
+    >
       <View style={styles.roadEdge} />
-      <View style={styles.lane}>
-        {Array.from({ length: 14 }).map((_, i) => <View key={i} style={styles.dash} />)}
+      <View style={[styles.lane, { gap: step - DASH_HEIGHT }]}>
+        {Array.from({ length: dashCount }).map((_, i) => <View key={i} style={styles.dash} />)}
       </View>
       <View style={styles.roadEdge} />
       <View style={styles.carTop}>
@@ -146,11 +170,11 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   road: {
     width: 44, alignSelf: 'stretch', flexDirection: 'row', justifyContent: 'space-between',
     backgroundColor: '#2C2C2E', borderRadius: 16, overflow: 'hidden',
-    paddingVertical: 6,
+    paddingVertical: ROAD_PADDING,
   },
   roadEdge: { width: 2, backgroundColor: 'rgba(255,255,255,0.35)' },
-  lane: { alignItems: 'center', gap: 14, paddingTop: 46 },
-  dash: { width: 3, height: 18, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.55)' },
+  lane: { alignItems: 'center', paddingTop: LANE_TOP },
+  dash: { width: 3, height: DASH_HEIGHT, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.55)' },
   carTop: {
     position: 'absolute', top: 10, alignSelf: 'center', left: 7,
     width: 30, height: 30, borderRadius: 15, backgroundColor: theme.card,
