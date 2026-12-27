@@ -1,6 +1,6 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import {
-  View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator,
+  View, Text, StyleSheet, ScrollView, TouchableOpacity,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { exportHtmlAsPdf } from '../utils/pdf';
@@ -8,6 +8,7 @@ import { useFocusEffect, useNavigation, useRoute, RouteProp } from '@react-navig
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme, Theme, formatBRL } from '../theme';
+import { FadeInUp, SkeletonScreen } from '../components/animations';
 import { useResponsive } from '../hooks/useResponsive';
 import { FinancingWithInstallments, installmentStatus } from '../types';
 import { financingService } from '../services/financingService';
@@ -38,11 +39,7 @@ export const ReportScreen: React.FC = () => {
   }, [financingId]));
 
   if (loading || !financing) {
-    return (
-      <View style={[styles.container, styles.center]}>
-        <ActivityIndicator size="large" color={theme.text} />
-      </View>
-    );
+    return <SkeletonScreen />;
   }
 
   const installments = financing.installments;
@@ -134,16 +131,16 @@ export const ReportScreen: React.FC = () => {
     <View style={styles.container}>
       <ScrollView contentContainerStyle={[{ paddingTop: insets.top + 8, paddingBottom: TAB_BAR_BOTTOM_OFFSET + 20 }, contentStyle]}>
         <View style={styles.topBar}>
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
+          <TouchableOpacity activeOpacity={0.75} onPress={() => navigation.goBack()} style={styles.backBtn}>
             <Ionicons name="chevron-back" size={28} color={theme.text} />
           </TouchableOpacity>
           <Text style={styles.topTitle}>Relatório</Text>
-          <TouchableOpacity onPress={exportReport} style={styles.exportBtn}>
+          <TouchableOpacity activeOpacity={0.75} onPress={exportReport} style={styles.exportBtn}>
             <Ionicons name="share-outline" size={22} color={theme.text} />
           </TouchableOpacity>
         </View>
 
-        <View style={styles.card}>
+        <FadeInUp index={0}><View style={styles.card}>
           <Text style={styles.carName}>{financing.carName}</Text>
           {financing.bank ? <Text style={styles.bank}>{financing.bank}</Text> : null}
           <View style={styles.statRow}>
@@ -151,36 +148,36 @@ export const ReportScreen: React.FC = () => {
             <Stat label="Abertas" value={`${open.length}`} color="#8E8E93" theme={theme} />
             <Stat label="Vencidas" value={`${overdue.length}`} color="#FF3B30" theme={theme} />
           </View>
-        </View>
+        </View></FadeInUp>
 
-        <View style={styles.card}>
+        <FadeInUp index={1}><View style={styles.card}>
           <Row label="Total pago" value={formatBRL(paidTotal)} theme={theme} color="#30D158" />
           <Row label="Total restante" value={formatBRL(remainingTotal)} theme={theme} color={theme.text} />
           <Row label="Amortização paga" value={formatBRL(principalPaid)} theme={theme} />
           <Row label="Juros pagos" value={formatBRL(interestPaid)} theme={theme} />
-        </View>
+        </View></FadeInUp>
 
-        <View style={styles.card}>
+        <FadeInUp index={2}><View style={styles.card}>
           <View style={styles.tableHeader}>
             <Text style={[styles.th, { width: 36 }]}>#</Text>
             <Text style={[styles.th, { width: 76 }]}>Data</Text>
             <Text style={[styles.th, { flex: 1, textAlign: 'right' }]}>Valor</Text>
             <Text style={[styles.th, { width: 86, textAlign: 'right' }]}>Status</Text>
           </View>
-          {installments.map(i => {
+          {installments.map((i, idx) => {
             const status = installmentStatus(i);
             return (
-              <View key={i.id} style={styles.tableRow}>
+              <FadeInUp key={i.id} index={idx}><View style={styles.tableRow}>
                 <Text style={[styles.td, { width: 36 }]}>{i.number}</Text>
                 <Text style={[styles.td, { width: 76 }]}>{formatDateShort(i.payment?.paidDate ?? i.dueDate)}</Text>
                 <Text style={[styles.td, { flex: 1, textAlign: 'right', fontWeight: '600' }]}>{formatBRL(i.payment?.paidAmount ?? i.amount)}</Text>
                 <Text style={[styles.td, { width: 86, textAlign: 'right', color: STATUS_COLORS[status], fontWeight: '700' }]}>
                   {STATUS_LABELS[status]}
                 </Text>
-              </View>
+              </View></FadeInUp>
             );
           })}
-        </View>
+        </View></FadeInUp>
       </ScrollView>
     </View>
   );

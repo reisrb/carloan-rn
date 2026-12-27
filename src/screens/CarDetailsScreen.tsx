@@ -18,6 +18,7 @@ import { adminService } from '../services/adminService';
 import { RootStackParamList } from '../navigation';
 import { showAlert, showConfirm } from '../utils/dialogs';
 import { haptic, materialStyle, PressableScale } from '../components/ui';
+import { CountUpText, FadeInUp, SkeletonScreen } from '../components/animations';
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 type Route = RouteProp<RootStackParamList, 'CarDetails'>;
@@ -107,12 +108,11 @@ export const CarDetailsScreen: React.FC = () => {
     });
   };
 
-  if (loading || !car) {
+  if (loading) return <SkeletonScreen />;
+  if (!car) {
     return (
       <View style={[styles.container, styles.center]}>
-        {loading
-          ? <ActivityIndicator size="large" color={theme.text} />
-          : <Text style={{ color: theme.textSecondary }}>Carro não encontrado</Text>}
+        <Text style={{ color: theme.textSecondary }}>Carro não encontrado</Text>
       </View>
     );
   }
@@ -124,7 +124,7 @@ export const CarDetailsScreen: React.FC = () => {
     <View style={styles.container}>
       <ScrollView contentContainerStyle={[{ paddingTop: insets.top + 4, paddingBottom: 40 }, contentStyle]}>
         <View style={styles.topBar}>
-          <TouchableOpacity
+          <TouchableOpacity activeOpacity={0.75}
             onPress={() => { haptic(); navigation.goBack(); }}
             style={[styles.circleBtn, materialStyle]}
             accessibilityLabel="Voltar"
@@ -133,7 +133,7 @@ export const CarDetailsScreen: React.FC = () => {
           </TouchableOpacity>
           <View style={{ flex: 1 }} />
           {!readOnly && (
-            <TouchableOpacity
+            <TouchableOpacity activeOpacity={0.75}
               onPress={() => { haptic(); navigation.navigate('EditCar', { financingId }); }}
               style={[styles.circleBtn, materialStyle]}
               accessibilityLabel="Editar carro"
@@ -145,7 +145,7 @@ export const CarDetailsScreen: React.FC = () => {
 
         <Text style={styles.largeTitle}>Informações gerais</Text>
 
-        <View style={styles.photoWrap}>
+        <FadeInUp index={0}><View style={styles.photoWrap}>
           {photoUrl ? (
             <Image source={{ uri: photoUrl }} style={styles.photo} />
           ) : (
@@ -153,9 +153,9 @@ export const CarDetailsScreen: React.FC = () => {
               <Ionicons name="car-sport" size={56} color={theme.text} />
             </View>
           )}
-        </View>
+        </View></FadeInUp>
 
-        <View style={styles.heroCard}>
+        <FadeInUp index={1}><View style={styles.heroCard}>
           <Text style={styles.heroName} numberOfLines={1}>
             {[car.carName, car.year].filter(Boolean).join(' ')}
           </Text>
@@ -164,10 +164,10 @@ export const CarDetailsScreen: React.FC = () => {
           )}
           <View style={styles.heroSep} />
           <Text style={styles.kmLabel}>Quilometragem atual</Text>
-          <Text style={styles.kmValue}>{car.currentKm.toLocaleString('pt-BR')} km</Text>
-        </View>
+          <CountUpText style={styles.kmValue} value={car.currentKm} format={n => `${Math.round(n).toLocaleString('pt-BR')} km`} />
+        </View></FadeInUp>
 
-        <View style={styles.card}>
+        <FadeInUp index={2}><View style={styles.card}>
           <Row label="Veículo" value={car.carName} theme={theme} />
           {car.brand ? <Row label="Marca" value={car.brand} theme={theme} /> : null}
           {car.model ? <Row label="Modelo" value={car.model} theme={theme} /> : null}
@@ -179,9 +179,9 @@ export const CarDetailsScreen: React.FC = () => {
             <Row label="Tanque" value={`${car.tankLiters.toLocaleString('pt-BR')} L`} theme={theme} />
           ) : null}
           {ownerUsername ? <Row label="Dono" value={`@${ownerUsername}`} theme={theme} /> : null}
-        </View>
+        </View></FadeInUp>
 
-        <View style={styles.card}>
+        <FadeInUp index={3}><View style={styles.card}>
           <Text style={styles.cardTitle}>Consumo atual</Text>
           {last == null ? (
             <Text style={styles.hint}>Registre abastecimentos com os km rodados para ver o consumo.</Text>
@@ -196,7 +196,7 @@ export const CarDetailsScreen: React.FC = () => {
               )}
             </>
           )}
-        </View>
+        </View></FadeInUp>
 
         {!readOnly && (
           <PressableScale onPress={() => setShowShareModal(true)} style={styles.shareBtn}>
@@ -209,14 +209,14 @@ export const CarDetailsScreen: React.FC = () => {
           <View style={styles.card}>
             <Text style={styles.cardTitle}>Compartilhado com</Text>
             {members.map((m, idx) => (
-              <View key={m.shareId}>
+              <FadeInUp key={m.shareId} index={idx}><View>
                 {idx > 0 && <View style={styles.sep} />}
                 <View style={styles.memberRow}>
                   <View style={[styles.memberAvatar, { backgroundColor: theme.primary + '30' }]}>
                     <Ionicons name="person" size={13} color={theme.text} />
                   </View>
                   <Text style={styles.memberUsername}>@{m.username}</Text>
-                  <TouchableOpacity
+                  <TouchableOpacity activeOpacity={0.75}
                     style={[styles.permissionBadge, m.permission === 'edit' && styles.permissionBadgeEdit]}
                     onPress={() => handleTogglePermission(m)}
                   >
@@ -224,11 +224,11 @@ export const CarDetailsScreen: React.FC = () => {
                       {m.permission === 'edit' ? 'editar' : 'ver'}
                     </Text>
                   </TouchableOpacity>
-                  <TouchableOpacity onPress={() => handleRemoveMember(m)} style={styles.memberRemoveBtn}>
+                  <TouchableOpacity activeOpacity={0.75} onPress={() => handleRemoveMember(m)} style={styles.memberRemoveBtn}>
                     <Ionicons name="close-circle" size={18} color={theme.textSecondary} />
                   </TouchableOpacity>
                 </View>
-              </View>
+              </View></FadeInUp>
             ))}
           </View>
         )}
@@ -256,7 +256,7 @@ export const CarDetailsScreen: React.FC = () => {
             {userSuggestions.length > 0 && (
               <View style={styles.suggestionsBox}>
                 {userSuggestions.map(u => (
-                  <TouchableOpacity key={u} style={styles.suggestionRow} onPress={() => { setShareUsername(u); setUserSuggestions([]); }}>
+                  <TouchableOpacity activeOpacity={0.75} key={u} style={styles.suggestionRow} onPress={() => { setShareUsername(u); setUserSuggestions([]); }}>
                     <Ionicons name="person-circle-outline" size={18} color={theme.text} />
                     <Text style={styles.suggestionUser}>@{u}</Text>
                   </TouchableOpacity>
@@ -266,19 +266,19 @@ export const CarDetailsScreen: React.FC = () => {
             <View style={styles.permissionPicker}>
               <Text style={styles.permissionPickerLabel}>Permissão</Text>
               <View style={styles.permissionPickerBtns}>
-                <TouchableOpacity style={[styles.permissionPickerBtn, sharePermission === 'view' && styles.permissionPickerBtnActive]} onPress={() => setSharePermission('view')}>
+                <TouchableOpacity activeOpacity={0.75} style={[styles.permissionPickerBtn, sharePermission === 'view' && styles.permissionPickerBtnActive]} onPress={() => setSharePermission('view')}>
                   <Text style={[styles.permissionPickerBtnText, sharePermission === 'view' && styles.permissionPickerBtnTextActive]}>Ver</Text>
                 </TouchableOpacity>
-                <TouchableOpacity style={[styles.permissionPickerBtn, sharePermission === 'edit' && styles.permissionPickerBtnActive]} onPress={() => setSharePermission('edit')}>
+                <TouchableOpacity activeOpacity={0.75} style={[styles.permissionPickerBtn, sharePermission === 'edit' && styles.permissionPickerBtnActive]} onPress={() => setSharePermission('edit')}>
                   <Text style={[styles.permissionPickerBtnText, sharePermission === 'edit' && styles.permissionPickerBtnTextActive]}>Ver e editar</Text>
                 </TouchableOpacity>
               </View>
             </View>
             <View style={styles.shareModalBtns}>
-              <TouchableOpacity style={styles.shareBtnCancel} onPress={() => { setShowShareModal(false); setShareUsername(''); setUserSuggestions([]); }} disabled={sharing}>
+              <TouchableOpacity activeOpacity={0.75} style={styles.shareBtnCancel} onPress={() => { setShowShareModal(false); setShareUsername(''); setUserSuggestions([]); }} disabled={sharing}>
                 <Text style={styles.shareBtnCancelText}>Cancelar</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={[styles.shareBtnConfirm, (!shareUsername.trim() || sharing) && { opacity: 0.4 }]} onPress={handleShare} disabled={sharing || !shareUsername.trim()}>
+              <TouchableOpacity activeOpacity={0.75} style={[styles.shareBtnConfirm, (!shareUsername.trim() || sharing) && { opacity: 0.4 }]} onPress={handleShare} disabled={sharing || !shareUsername.trim()}>
                 {sharing ? <ActivityIndicator size="small" color={theme.onPrimary} /> : <Text style={styles.shareBtnConfirmText}>Compartilhar</Text>}
               </TouchableOpacity>
             </View>

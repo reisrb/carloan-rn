@@ -3,7 +3,8 @@ import {
   View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity,
   ActivityIndicator, KeyboardAvoidingView, Platform, Image,
 } from 'react-native';
-import { SheetModal } from './ui';
+import { PressableScale, SheetModal } from './ui';
+import { AnimatedSegment } from './animations';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { useTheme, Theme, formatBRL } from '../theme';
@@ -191,19 +192,21 @@ export const AddMaintenanceSheet: React.FC<Props> = ({ visible, financingId, cur
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1, backgroundColor: theme.bg }}>
         <View style={styles.header}>
           <Text style={styles.headerTitle}>{existing ? 'Editar manutenção' : 'Nova manutenção'}</Text>
-          <TouchableOpacity onPress={onClose}>
+          <TouchableOpacity activeOpacity={0.75} onPress={onClose}>
             <Ionicons name="close" size={24} color={theme.textSecondary} />
           </TouchableOpacity>
         </View>
 
         <ScrollView contentContainerStyle={[styles.body, contentStyle]} keyboardShouldPersistTaps="handled">
-          <View style={styles.segment}>
-            {(['pending', 'done'] as MaintenanceStatus[]).map(s => (
-              <TouchableOpacity key={s} style={[styles.segmentBtn, status === s && styles.segmentBtnActive]} onPress={() => setStatus(s)}>
-                <Text style={[styles.segmentText, status === s && styles.segmentTextActive]}>{s === 'pending' ? 'Pendente' : 'Feita'}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
+          <AnimatedSegment
+            options={['Pendente', 'Feita']}
+            selectedIndex={status === 'pending' ? 0 : 1}
+            onSelect={i => setStatus(i === 0 ? 'pending' : 'done')}
+            trackColor={theme.separator}
+            activeColor={theme.card}
+            textColor={theme.textSecondary}
+            activeTextColor={theme.text}
+          />
 
           <View style={styles.card}>
             <TextInput style={styles.input} value={description} onChangeText={setDescription} placeholder="O que foi/será feito *" placeholderTextColor={theme.textSecondary} multiline />
@@ -226,7 +229,7 @@ export const AddMaintenanceSheet: React.FC<Props> = ({ visible, financingId, cur
                         placeholderTextColor={theme.textTertiary}
                       />
                       <CurrencyInput cents={it.cents} onChange={c => updateItem(idx, { cents: c })} />
-                      <TouchableOpacity onPress={() => removeItem(idx)} style={styles.itemRemove}>
+                      <TouchableOpacity activeOpacity={0.75} onPress={() => removeItem(idx)} style={styles.itemRemove}>
                         <Ionicons name="close-circle" size={20} color={theme.textSecondary} />
                       </TouchableOpacity>
                     </View>
@@ -249,7 +252,7 @@ export const AddMaintenanceSheet: React.FC<Props> = ({ visible, financingId, cur
                   <View style={styles.totalLabelWrap}>
                     <Text style={styles.fieldLabel}>Valor total</Text>
                     {totalTouched && (
-                      <TouchableOpacity style={styles.rollbackBtn} onPress={() => setTotalTouched(false)} activeOpacity={0.7}>
+                      <TouchableOpacity activeOpacity={0.75} style={styles.rollbackBtn} onPress={() => setTotalTouched(false)} activeOpacity={0.7}>
                         <Ionicons name="arrow-undo-outline" size={13} color={theme.text} />
                         <Text style={styles.rollbackText}>voltar ao cálculo</Text>
                       </TouchableOpacity>
@@ -293,7 +296,7 @@ export const AddMaintenanceSheet: React.FC<Props> = ({ visible, financingId, cur
                 {existingReceipts.map(path => (
                   <View key={path} style={styles.receiptItem}>
                     <ReceiptThumb path={path} size={72} />
-                    <TouchableOpacity style={styles.receiptRemove} onPress={() => setExistingReceipts(cur => cur.filter(p => p !== path))}>
+                    <TouchableOpacity activeOpacity={0.75} style={styles.receiptRemove} onPress={() => setExistingReceipts(cur => cur.filter(p => p !== path))}>
                       <Ionicons name="close-circle" size={20} color={theme.spend} />
                     </TouchableOpacity>
                   </View>
@@ -301,7 +304,7 @@ export const AddMaintenanceSheet: React.FC<Props> = ({ visible, financingId, cur
                 {newReceiptUris.map((uri, idx) => (
                   <View key={`new-${idx}`} style={styles.receiptItem}>
                     <Image source={{ uri }} style={styles.receiptThumb} />
-                    <TouchableOpacity style={styles.receiptRemove} onPress={() => setNewReceiptUris(cur => cur.filter((_, i) => i !== idx))}>
+                    <TouchableOpacity activeOpacity={0.75} style={styles.receiptRemove} onPress={() => setNewReceiptUris(cur => cur.filter((_, i) => i !== idx))}>
                       <Ionicons name="close-circle" size={20} color={theme.spend} />
                     </TouchableOpacity>
                   </View>
@@ -329,11 +332,11 @@ export const AddMaintenanceSheet: React.FC<Props> = ({ visible, financingId, cur
             </>
           )}
 
-          <TouchableOpacity style={[styles.saveBtn, saving && { opacity: 0.6 }]} onPress={save} disabled={saving}>
+          <PressableScale style={[styles.saveBtn, saving ? { opacity: 0.6 } : {}]} onPress={save} disabled={saving}>
             {saving ? <ActivityIndicator color={theme.onPrimary} /> : <Text style={styles.saveBtnText}>Salvar</Text>}
-          </TouchableOpacity>
+          </PressableScale>
           {existing && (
-            <TouchableOpacity style={styles.deleteRow} onPress={remove} accessibilityLabel="Excluir manutenção">
+            <TouchableOpacity activeOpacity={0.75} style={styles.deleteRow} onPress={remove} accessibilityLabel="Excluir manutenção">
               <Text style={styles.deleteText}>Excluir manutenção</Text>
             </TouchableOpacity>
           )}

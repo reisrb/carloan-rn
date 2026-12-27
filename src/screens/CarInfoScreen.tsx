@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  View, Text, StyleSheet, ScrollView, ActivityIndicator, Image,
+  View, Text, StyleSheet, ScrollView, Image,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
@@ -14,6 +14,7 @@ import { fuelCalculator } from '../services/fuelCalculator';
 import { FuelFillup } from '../types';
 import { RootStackParamList, TAB_BAR_BOTTOM_OFFSET } from '../navigation';
 import { FabPlus, PressableScale, RoadRail, StatusPill } from '../components/ui';
+import { CountUpText, FadeInUp, SkeletonScreen } from '../components/animations';
 import { UpdateKmSheet } from '../components/UpdateKmSheet';
 import { maintenanceService } from '../services/maintenanceService';
 import { Maintenance } from '../types';
@@ -49,10 +50,11 @@ export const CarInfoScreen: React.FC = () => {
     return () => { active = false; };
   }, [car?.carPhotoPath]);
 
-  if (loading || !car) {
+  if (loading) return <SkeletonScreen />;
+  if (!car) {
     return (
       <View style={[styles.container, styles.center]}>
-        {loading ? <ActivityIndicator size="large" color={theme.text} /> : <Text style={{ color: theme.textSecondary }}>Carro não encontrado</Text>}
+        <Text style={{ color: theme.textSecondary }}>Carro não encontrado</Text>
       </View>
     );
   }
@@ -62,7 +64,7 @@ export const CarInfoScreen: React.FC = () => {
   return (
     <View style={styles.container}>
       <ScrollView contentContainerStyle={[{ paddingTop: 12, paddingBottom: TAB_BAR_BOTTOM_OFFSET + 96 }, contentStyle]}>
-        <View style={styles.photoWrap}>
+        <FadeInUp index={0}><View style={styles.photoWrap}>
           {photoUrl ? (
             <Image source={{ uri: photoUrl }} style={styles.photo} />
           ) : (
@@ -70,10 +72,9 @@ export const CarInfoScreen: React.FC = () => {
               <Ionicons name="car-sport" size={56} color={theme.text} />
             </View>
           )}
-        </View>
+        </View></FadeInUp>
 
-
-        <View style={styles.heroCard}>
+        <FadeInUp index={1}><View style={styles.heroCard}>
           <PressableScale
             onPress={() => navigation.navigate('CarDetails', { financingId, readOnly, ownerUsername })}
             accessibilityLabel="Informações gerais do carro"
@@ -91,7 +92,7 @@ export const CarInfoScreen: React.FC = () => {
           <View style={styles.heroSep} />
           <Text style={styles.kmLabel}>Quilometragem atual</Text>
           <View style={styles.kmRow}>
-            <Text style={styles.kmValue}>{car.currentKm.toLocaleString('pt-BR')} km</Text>
+            <CountUpText style={styles.kmValue} value={car.currentKm} format={n => `${Math.round(n).toLocaleString('pt-BR')} km`} />
             {!readOnly && (
               <PressableScale onPress={() => setShowKmSheet(true)}>
                 <Text style={styles.updateKm}>Atualizar km</Text>
@@ -101,21 +102,25 @@ export const CarInfoScreen: React.FC = () => {
           <View style={styles.heroSep} />
           <Text style={styles.kmLabel}>Média de consumo</Text>
           <View style={styles.kmRow}>
-            <Text style={styles.kmValue}>
-              {lastConsumption != null
-                ? `${lastConsumption.kmL.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} km/L`
-                : '— km/L'}
-            </Text>
+            {lastConsumption != null ? (
+              <CountUpText
+                style={styles.kmValue}
+                value={lastConsumption.kmL}
+                format={n => `${n.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} km/L`}
+              />
+            ) : (
+              <Text style={styles.kmValue}>— km/L</Text>
+            )}
             {lastConsumption != null && lastConsumption.costPerKm > 0 ? (
               <Text style={styles.consumptionCost}>{formatBRL(lastConsumption.costPerKm)}/km</Text>
             ) : lastConsumption == null ? (
               <Text style={styles.consumptionHint}>Sem média ainda</Text>
             ) : null}
           </View>
-        </View>
+        </View></FadeInUp>
 
-        <Text style={styles.roadTitle}>Sua estrada</Text>
-        <View style={styles.roadWrap}>
+        <FadeInUp index={2}><Text style={styles.roadTitle}>Sua estrada</Text></FadeInUp>
+        <FadeInUp index={3}><View style={styles.roadWrap}>
           <RoadRail />
           <View style={{ flex: 1, gap: 10 }}>
             {(() => {
@@ -159,25 +164,25 @@ export const CarInfoScreen: React.FC = () => {
               ].sort((a, b) => b.date - a.date).slice(0, 6);
               if (events.length === 0) {
                 return (
-                  <View style={styles.roadCard}>
+                  <FadeInUp index={0}><View style={styles.roadCard}>
                     <Text style={styles.roadCardTitle}>Sua jornada começa aqui</Text>
                     <Text style={styles.roadCardMeta}>Registre o primeiro cuidado com seu carro.</Text>
-                  </View>
+                  </View></FadeInUp>
                 );
               }
-              return events.map(ev => (
-                <View key={ev.key} style={styles.roadCard}>
+              return events.map((ev, evIndex) => (
+                <FadeInUp key={ev.key} index={evIndex}><View style={styles.roadCard}>
                   <View style={styles.roadCardHead}>
                     <Ionicons name={ev.icon} size={16} color={theme.textSecondary} />
                     <Text style={styles.roadCardTitle} numberOfLines={1}>{ev.title}</Text>
                     {ev.badge ? <StatusPill label={ev.badge} tone={ev.badge === 'Pendente' ? 'warning' : 'success'} /> : null}
                   </View>
                   <Text style={styles.roadCardMeta}>{ev.meta}</Text>
-                </View>
+                </View></FadeInUp>
               ));
             })()}
           </View>
-        </View>
+        </View></FadeInUp>
       </ScrollView>
 
       <FabPlus gasStation bottom={TAB_BAR_BOTTOM_OFFSET + 16} onPress={() => navigation.navigate('Fuel', { financingId, readOnly, currentKm: car.currentKm })} />

@@ -91,7 +91,7 @@ export const EditInstallmentSheet: React.FC<Props> = ({ visible, installment, on
           <Text style={styles.headerTitle}>
             Editar parcela{installment ? ` ${installment.number}` : ''}
           </Text>
-          <TouchableOpacity onPress={onClose} style={styles.closeBtn} accessibilityLabel="Fechar">
+          <TouchableOpacity activeOpacity={0.75} onPress={onClose} style={styles.closeBtn} accessibilityLabel="Fechar">
             <Ionicons name="close" size={20} color={theme.text} />
           </TouchableOpacity>
         </View>

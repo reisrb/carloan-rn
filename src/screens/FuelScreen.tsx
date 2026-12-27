@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Modal } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Modal } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -13,6 +13,7 @@ import { AddFuelSheet } from '../components/AddFuelSheet';
 import { RootStackParamList, TAB_BAR_BOTTOM_OFFSET } from '../navigation';
 import { formatDate } from '../utils/date';
 import { FabPlus, PressableScale, RoadRail, StatusPill } from '../components/ui';
+import { AnimatedProgress, AnimatedSegment, CountUpText, FadeInUp, SkeletonScreen } from '../components/animations';
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 type Route = RouteProp<RootStackParamList, 'Fuel'>;
@@ -63,43 +64,45 @@ export const FuelScreen: React.FC = () => {
   return (
     <View style={styles.container}>
       <View style={[styles.topBar, { paddingTop: insets.top + 4 }]}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
+        <TouchableOpacity activeOpacity={0.75} onPress={() => navigation.goBack()} style={styles.backBtn}>
           <Ionicons name="chevron-back" size={28} color={theme.text} />
         </TouchableOpacity>
         <Text style={styles.topTitle}>Abastecimentos</Text>
-        <TouchableOpacity onPress={() => setShowInfo(true)} style={styles.backBtn}>
+        <TouchableOpacity activeOpacity={0.75} onPress={() => setShowInfo(true)} style={styles.backBtn}>
           <Ionicons name="information-circle-outline" size={24} color={theme.text} />
         </TouchableOpacity>
       </View>
 
       <View style={styles.segmentWrap}>
-        <View style={styles.segment}>
-          <TouchableOpacity style={[styles.segmentBtn, view === 'list' && styles.segmentBtnActive]} onPress={() => setView('list')}>
-            <Text style={[styles.segmentText, view === 'list' && styles.segmentTextActive]}>Abastecimentos</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={[styles.segmentBtn, view === 'dashboard' && styles.segmentBtnActive]} onPress={() => setView('dashboard')}>
-            <Text style={[styles.segmentText, view === 'dashboard' && styles.segmentTextActive]}>Dashboard</Text>
-          </TouchableOpacity>
-        </View>
+        <AnimatedSegment
+          options={['Abastecimentos', 'Dashboard']}
+          selectedIndex={view === 'list' ? 0 : 1}
+          onSelect={i => setView(i === 0 ? 'list' : 'dashboard')}
+          trackColor={theme.separator}
+          activeColor={theme.primary}
+          textColor={theme.textSecondary}
+          activeTextColor={theme.onPrimary}
+        />
       </View>
 
       {loading ? (
-        <View style={[styles.center, { flex: 1 }]}><ActivityIndicator size="large" color={theme.text} /></View>
+        <SkeletonScreen />
       ) : (
         <ScrollView contentContainerStyle={[{ paddingBottom: TAB_BAR_BOTTOM_OFFSET + 80 }, contentStyle]}>
           {view === 'list' ? (
             items.length === 0 ? (
-              <View style={styles.empty}>
+              <FadeInUp index={0}><View style={styles.empty}>
                 <Ionicons name="water-outline" size={52} color={theme.textTertiary} />
                 <Text style={styles.emptyTitle}>Nenhum abastecimento</Text>
                 <Text style={styles.emptySub}>Toque em + para registrar um abastecimento.</Text>
-              </View>
+              </View></FadeInUp>
             ) : (
               <View style={styles.roadWrap}>
                 <RoadRail />
                 <View style={{ flex: 1 }}>
                   {items.map((f, idx) => (
-              <PressableScale key={f.id} style={styles.row} disabled={readOnly} onPress={() => { setEditing(f); setShowSheet(true); }}>
+              <FadeInUp key={f.id} index={idx}>
+              <PressableScale style={styles.row} disabled={readOnly} onPress={() => { setEditing(f); setShowSheet(true); }}>
                 <View style={styles.rowBody}>
                   <View style={styles.rowTop}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -120,6 +123,7 @@ export const FuelScreen: React.FC = () => {
                   </Text>
                 </View>
               </PressableScale>
+              </FadeInUp>
                   ))}
                 </View>
               </View>
@@ -147,7 +151,7 @@ export const FuelScreen: React.FC = () => {
               {latestSegment && latestSegment.average > 0 && (
                 <View style={[styles.card, styles.hero]}>
                   <Text style={styles.heroLabel}>ÚLTIMA MÉDIA{latestSegment.fuelType !== fuelCalculator.NO_TYPE ? ` · ${latestSegment.fuelType.toUpperCase()}` : ''}</Text>
-                  <Text style={styles.heroValue}>{latestSegment.average.toFixed(1)} km/L</Text>
+                  <CountUpText style={styles.heroValue} value={latestSegment.average} format={n => `${n.toFixed(1)} km/L`} />
                   <Text style={styles.heroSub}>
                     {latestSegment.kmDriven.toLocaleString('pt-BR')} km · {latestSegment.litersTotal.toLocaleString('pt-BR', { maximumFractionDigits: 3 })} L
                     {latestSegment.costPerKm > 0 ? ` · ${formatBRL(latestSegment.costPerKm)}/km` : ''}
@@ -216,7 +220,7 @@ export const FuelScreen: React.FC = () => {
                     <View key={m.key} style={[styles.monthRow, styles.monthRowSep]}>
                       <Text style={styles.monthLabel}>{m.label}</Text>
                       <View style={styles.barTrack}>
-                        <View style={[styles.barFill, { width: `${Math.max(6, (m.total / maxMonth) * 100)}%` }]} />
+                        <AnimatedProgress progress={Math.max(0.06, m.total / maxMonth)} style={styles.barFill} />
                       </View>
                       <Text style={styles.monthValue}>{formatBRL(m.total)}</Text>
                     </View>
@@ -266,7 +270,7 @@ export const FuelScreen: React.FC = () => {
             <Text style={styles.infoModalText}>
               Médias muito fora do padrão (30% acima ou abaixo do habitual) são marcadas como possível erro de digitação.
             </Text>
-            <TouchableOpacity style={styles.infoModalBtn} onPress={() => setShowInfo(false)}>
+            <TouchableOpacity activeOpacity={0.75} style={styles.infoModalBtn} onPress={() => setShowInfo(false)}>
               <Text style={styles.infoModalBtnText}>Entendi</Text>
             </TouchableOpacity>
           </View>

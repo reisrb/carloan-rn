@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, ActivityIndicator, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -10,6 +10,7 @@ import { AppNavigator } from './src/navigation';
 import { AuthScreen } from './src/screens/AuthScreen';
 import { InstallBanner } from './src/components/InstallBanner';
 import { useTheme, Theme } from './src/theme';
+import { SkeletonScreen } from './src/components/animations';
 
 function Inner() {
   const theme = useTheme();
@@ -42,11 +43,7 @@ function Inner() {
   }, []);
 
   if (session === undefined) {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" color={theme.text} />
-      </View>
-    );
+    return <SkeletonScreen />;
   }
 
   return (

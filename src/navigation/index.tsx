@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, TouchableOpacity, Text, StyleSheet, Animated, Platform, Pressable } from 'react-native';
-import { NavigationContainer, DarkTheme, useNavigation, useRoute, RouteProp } from '@react-navigation/native';
+import { View, Text, StyleSheet, Animated, Platform, Pressable } from 'react-native';
+import { NavigationContainer, DarkTheme, useFocusEffect, useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { createBottomTabNavigator, BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator, NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
@@ -23,7 +23,8 @@ import { FuelScreen } from '../screens/FuelScreen';
 import { ReportScreen } from '../screens/ReportScreen';
 import { SimulationScreen } from '../screens/SimulationScreen';
 import { tabBarProgress, tabBarVisible } from './tabBarController';
-import { haptic, materialStyle } from '../components/ui';
+import { haptic, materialStyle, PressableScale } from '../components/ui';
+import { IOS_EASING, useReducedMotion } from '../components/animations';
 
 export type RootStackParamList = {
   Home: undefined;
@@ -81,11 +82,92 @@ export const TAB_BAR_HEIGHT = 64;
 export const TAB_BAR_MARGIN = 16;
 export const TAB_BAR_BOTTOM_OFFSET = TAB_BAR_HEIGHT + TAB_BAR_MARGIN * 2;
 
+/** Short fade + 10px rise replayed on focus, so tab switches feel fluid. */
+const ScreenEntrance: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const reduced = useReducedMotion();
+  const progress = React.useRef(new Animated.Value(reduced ? 1 : 0)).current;
+  useFocusEffect(React.useCallback(() => {
+    if (reduced) { progress.setValue(1); return; }
+    progress.setValue(0);
+    const anim = Animated.timing(progress, {
+      toValue: 1, duration: 280, easing: IOS_EASING, useNativeDriver: true,
+    });
+    anim.start();
+    return () => anim.stop();
+  }, [reduced, progress]));
+  const translateY = progress.interpolate({ inputRange: [0, 1], outputRange: [10, 0] });
+  return (
+    <Animated.View style={[{ flex: 1 }, { opacity: progress, transform: [{ translateY }] }]}>
+      {children}
+    </Animated.View>
+  );
+};
+
+function withEntrance<P extends object>(Component: React.ComponentType<P>): React.FC<P> {
+  const Wrapped: React.FC<P> = (props) => (
+    <ScreenEntrance>
+      <Component {...props} />
+    </ScreenEntrance>
+  );
+  return Wrapped;
+}
+
+const CarsListTab = withEntrance(CarsListScreen);
+const ProfileTab = withEntrance(ProfileScreen);
+const CarInfoTab = withEntrance(CarInfoScreen);
+const ExpensesTab = withEntrance(ExpensesScreen);
+const FinancingTab = withEntrance(FinancingScreen);
+const MaintenanceTab = withEntrance(MaintenanceScreen);
+const AccessoriesTab = withEntrance(AccessoriesScreen);
+
+/** Tab icon with a small spring pop when it becomes focused. */
+const TabIcon: React.FC<{
+  name: React.ComponentProps<typeof Ionicons>['name'];
+  color: string;
+  focused: boolean;
+}> = ({ name, color, focused }) => {
+  const reduced = useReducedMotion();
+  const scale = React.useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    if (!focused || reduced) return;
+    scale.setValue(0.82);
+    const anim = Animated.spring(scale, {
+      toValue: 1, useNativeDriver: true, speed: 24, bounciness: 10,
+    });
+    anim.start();
+    return () => anim.stop();
+  }, [focused, reduced, scale]);
+  return (
+    <Animated.View style={{ transform: [{ scale }] }}>
+      <Ionicons name={name} size={21} color={color} />
+    </Animated.View>
+  );
+};
+
 const FloatingTabBar: React.FC<BottomTabBarProps> = ({ state, navigation }) => {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const styles = useMemo(() => makeTabStyles(theme), [theme]);
   const [tabVisible, setTabVisible] = useState(true);
+  const reduced = useReducedMotion();
+  const [barWidth, setBarWidth] = useState(0);
+  const pillPosition = React.useRef(new Animated.Value(state.index)).current;
+  const firstPillLayout = React.useRef(true);
+
+  useEffect(() => {
+    if (reduced || firstPillLayout.current) { pillPosition.setValue(state.index); return; }
+    const anim = Animated.spring(pillPosition, {
+      toValue: state.index, useNativeDriver: true, speed: 22, bounciness: 4,
+    });
+    anim.start();
+    return () => anim.stop();
+  }, [state.index, reduced, pillPosition]);
+
+  const tabWidth = barWidth > 0 ? barWidth / state.routes.length : 0;
+  const pillTranslateX = pillPosition.interpolate({
+    inputRange: state.routes.map((_, i) => i),
+    outputRange: state.routes.map((_, i) => i * tabWidth),
+  });
 
   useEffect(() => {
     const id = tabBarVisible.addListener(({ value }) => setTabVisible(value > 0.05));
@@ -112,7 +194,23 @@ const FloatingTabBar: React.FC<BottomTabBarProps> = ({ state, navigation }) => {
         opacity: tabBarVisible,
       },
       materialStyle,
-    ]} pointerEvents={tabVisible ? 'box-none' : 'none'}>
+    ]} pointerEvents={tabVisible ? 'box-none' : 'none'}
+      onLayout={(e) => {
+        setBarWidth(e.nativeEvent.layout.width);
+        if (firstPillLayout.current) {
+          firstPillLayout.current = false;
+          pillPosition.setValue(state.index);
+        }
+      }}>
+      {barWidth > 0 && (
+        <Animated.View
+          pointerEvents="none"
+          style={[styles.tabPillSliding, {
+            width: tabWidth - 8,
+            transform: [{ translateX: pillTranslateX }],
+          }]}
+        />
+      )}
       {state.routes.map((route, index) => {
         const focused = state.index === index;
         const [activeIcon, inactiveIcon] = TAB_ICONS[route.name] ?? ['ellipse', 'ellipse-outline'];
@@ -129,8 +227,8 @@ const FloatingTabBar: React.FC<BottomTabBarProps> = ({ state, navigation }) => {
               if (!focused && !event.defaultPrevented) navigation.navigate(route.name);
             }}
           >
-            <View style={[styles.tabPill, focused && { backgroundColor: '#2C2C2E' }]}>
-              <Ionicons name={focused ? activeIcon : inactiveIcon} size={21} color={color} />
+            <View style={styles.tabPill}>
+              <TabIcon name={focused ? activeIcon : inactiveIcon} color={color} focused={focused} />
               <Text style={[styles.label, { color }]} numberOfLines={1}>{label}</Text>
             </View>
           </Pressable>
@@ -142,8 +240,8 @@ const FloatingTabBar: React.FC<BottomTabBarProps> = ({ state, navigation }) => {
 
 const HomeTabs = () => (
   <HomeTab.Navigator tabBar={(props) => <FloatingTabBar {...props} />} screenOptions={{ headerShown: false }}>
-    <HomeTab.Screen name="Carros" component={CarsListScreen} />
-    <HomeTab.Screen name="Perfil" component={ProfileScreen} />
+    <HomeTab.Screen name="Carros" component={CarsListTab} />
+    <HomeTab.Screen name="Perfil" component={ProfileTab} />
   </HomeTab.Navigator>
 );
 
@@ -155,17 +253,17 @@ const CarHubHeader: React.FC = () => {
   const styles = useMemo(() => makeHeaderStyles(theme), [theme]);
   return (
     <View style={[styles.bar, { paddingTop: insets.top + 4 }]}>
-      <TouchableOpacity onPress={() => { haptic(); navigation.goBack(); }} style={[styles.circleBtn, materialStyle]} accessibilityLabel="Voltar">
+      <PressableScale onPress={() => navigation.goBack()} style={[styles.circleBtn, materialStyle as any]} accessibilityLabel="Voltar">
         <Ionicons name="chevron-back" size={24} color={theme.text} />
-      </TouchableOpacity>
+      </PressableScale>
       <Text style={styles.title} numberOfLines={1}>{car?.carName ?? 'Carro'}</Text>
       {!readOnly ? (
-        <TouchableOpacity
-          onPress={() => { haptic(); navigation.navigate('EditCar', { financingId }); }}
-          style={[styles.circleBtn, materialStyle]} accessibilityLabel="Editar carro"
+        <PressableScale
+          onPress={() => navigation.navigate('EditCar', { financingId })}
+          style={[styles.circleBtn, materialStyle as any]} accessibilityLabel="Editar carro"
         >
           <Ionicons name="ellipsis-horizontal" size={22} color={theme.text} />
-        </TouchableOpacity>
+        </PressableScale>
       ) : <View style={{ width: 40 }} />}
     </View>
   );
@@ -173,11 +271,11 @@ const CarHubHeader: React.FC = () => {
 
 const CarHubTabs = () => (
   <HubTab.Navigator tabBar={(props) => <FloatingTabBar {...props} />} screenOptions={{ headerShown: false }}>
-    <HubTab.Screen name="Infos" component={CarInfoScreen} />
-    <HubTab.Screen name="Total" component={ExpensesScreen} />
-    <HubTab.Screen name="Financiamento" component={FinancingScreen} />
-    <HubTab.Screen name="Manutencao" component={MaintenanceScreen} />
-    <HubTab.Screen name="Acessorios" component={AccessoriesScreen} />
+    <HubTab.Screen name="Infos" component={CarInfoTab} />
+    <HubTab.Screen name="Total" component={ExpensesTab} />
+    <HubTab.Screen name="Financiamento" component={FinancingTab} />
+    <HubTab.Screen name="Manutencao" component={MaintenanceTab} />
+    <HubTab.Screen name="Acessorios" component={AccessoriesTab} />
   </HubTab.Navigator>
 );
 
@@ -199,7 +297,7 @@ export const AppNavigator = () => {
   const statusBarStyle = 'light' as const;
   return (
     <NavigationContainer theme={DarkTheme}>
-      <Stack.Navigator screenOptions={{ headerShown: false, statusBarStyle, animation: 'slide_from_right', gestureEnabled: true, fullScreenGestureEnabled: true }}>
+      <Stack.Navigator screenOptions={{ headerShown: false, statusBarStyle, animation: 'slide_from_right', animationDuration: 300, gestureEnabled: true, fullScreenGestureEnabled: true }}>
         <Stack.Screen name="Home" component={HomeTabs} />
         <Stack.Screen name="CarHub" component={CarHubScreen} />
         <Stack.Screen name="Installments" component={InstallmentListScreen} />
@@ -231,6 +329,10 @@ const makeTabStyles = (theme: Theme) => StyleSheet.create({
   },
   tab: { flex: 1, alignItems: 'stretch', justifyContent: 'center', paddingHorizontal: 4, paddingVertical: 6 },
   tabPill: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, borderRadius: 999, paddingHorizontal: 2 },
+  tabPillSliding: {
+    position: 'absolute', top: 6, bottom: 6, left: 4, borderRadius: 999,
+    backgroundColor: '#2C2C2E',
+  },
   label: { fontSize: 11, fontWeight: '700' },
 });
 

@@ -4,6 +4,7 @@ import {
 } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTheme, Theme } from '../theme';
+import { useReducedMotion } from './animations';
 
 /** Light iOS-like haptic tap without adding a native dependency. */
 export function haptic() {
@@ -127,10 +128,17 @@ export const PressableScale: React.FC<{
   children: React.ReactNode;
   accessibilityLabel?: string;
 }> = ({ onPress, disabled, style, children, accessibilityLabel }) => {
+  const reduced = useReducedMotion();
   const scale = useRef(new Animated.Value(1)).current;
-  const spring = (to: number) => Animated.spring(scale, {
-    toValue: to, useNativeDriver: true, speed: 40, bounciness: 6,
-  }).start();
+  const animRef = useRef<Animated.CompositeAnimation | null>(null);
+  const spring = (to: number) => {
+    animRef.current?.stop();
+    const anim = Animated.spring(scale, {
+      toValue: reduced && to !== 1 ? 0.99 : to, useNativeDriver: true, speed: 40, bounciness: 6,
+    });
+    animRef.current = anim;
+    anim.start();
+  };
   return (
     <Pressable
       accessibilityLabel={accessibilityLabel}
@@ -154,14 +162,25 @@ export const FabPlus: React.FC<{
 }> = ({ onPress, bottom, icon = 'add', gasStation }) => {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  const reduced = useReducedMotion();
+  const pop = useRef(new Animated.Value(reduced ? 1 : 0)).current;
+  useEffect(() => {
+    if (reduced) { pop.setValue(1); return; }
+    const anim = Animated.spring(pop, {
+      toValue: 1, delay: 180, useNativeDriver: true, speed: 16, bounciness: 9,
+    });
+    anim.start();
+    return () => anim.stop();
+  }, [reduced, pop]);
+  const fabScale = pop.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] });
   return (
-    <View style={[styles.fabWrap, { bottom }]}>
+    <Animated.View style={[styles.fabWrap, { bottom, opacity: pop, transform: [{ scale: fabScale }] }]}>
       <PressableScale onPress={onPress} style={styles.fab} accessibilityLabel={gasStation ? 'Abastecimentos' : 'Adicionar'}>
         {gasStation
           ? <MaterialCommunityIcons name="gas-station" size={27} color={theme.onPrimary} />
           : <Ionicons name={icon} size={30} color={theme.onPrimary} />}
       </PressableScale>
-    </View>
+    </Animated.View>
   );
 };
 
@@ -190,15 +209,24 @@ export type PillTone = 'danger' | 'warning' | 'success' | 'neutral';
 /** Outlined status pill: Vencida / Em breve / Em dia / Sem registro. */
 export const StatusPill: React.FC<{ label: string; tone?: PillTone; icon?: React.ComponentProps<typeof Ionicons>['name'] }> = ({ label, tone = 'neutral', icon }) => {
   const theme = useTheme();
+  const reduced = useReducedMotion();
+  const pop = useRef(new Animated.Value(reduced ? 1 : 0)).current;
+  useEffect(() => {
+    if (reduced) { pop.setValue(1); return; }
+    const anim = Animated.spring(pop, { toValue: 1, useNativeDriver: true, speed: 22, bounciness: 8 });
+    anim.start();
+    return () => anim.stop();
+  }, [reduced, pop]);
+  const pillScale = pop.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] });
   const color = tone === 'danger' ? theme.danger
     : tone === 'warning' ? theme.warning
     : tone === 'success' ? theme.success
     : theme.textSecondary;
   return (
-    <View style={[stylesPill.pill, { borderColor: color }]}>
+    <Animated.View style={[stylesPill.pill, { borderColor: color, opacity: pop, transform: [{ scale: pillScale }] }]}>
       {icon ? <Ionicons name={icon} size={11} color={color} /> : null}
       <Text style={[stylesPill.text, { color }]} numberOfLines={1}>{label}</Text>
-    </View>
+    </Animated.View>
   );
 };
 
@@ -228,6 +256,18 @@ export const RoadRail: React.FC<{ height?: number }> = React.memo(({ height: hei
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const [measuredHeight, setMeasuredHeight] = useState(0);
+  const reduced = useReducedMotion();
+  const bob = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (reduced) { bob.setValue(0); return; }
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(bob, { toValue: 1, duration: 1400, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+      Animated.timing(bob, { toValue: 0, duration: 1400, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+    ]));
+    loop.start();
+    return () => loop.stop();
+  }, [reduced, bob]);
+  const carShift = bob.interpolate({ inputRange: [0, 1], outputRange: [0, 3] });
   const height = heightProp ?? measuredHeight;
   const usable = Math.max(0, height - ROAD_PADDING * 2 - LANE_TOP);
   const step = Math.max(DASH_HEIGHT + DASH_GAP, usable / MAX_DASHES);
@@ -246,9 +286,9 @@ export const RoadRail: React.FC<{ height?: number }> = React.memo(({ height: hei
         {Array.from({ length: dashCount }).map((_, i) => <View key={i} style={styles.dash} />)}
       </View>
       <View style={styles.roadEdge} />
-      <View style={styles.carTop}>
+      <Animated.View style={[styles.carTop, { transform: [{ translateY: carShift }] }]}>
         <Ionicons name="car-sport" size={20} color={theme.text} />
-      </View>
+      </Animated.View>
     </View>
   );
 });

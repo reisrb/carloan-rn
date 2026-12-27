@@ -3,7 +3,7 @@ import {
   View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity,
   ActivityIndicator, KeyboardAvoidingView, Platform,
 } from 'react-native';
-import { SheetModal } from './ui';
+import { PressableScale, SheetModal } from './ui';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme, Theme } from '../theme';
 import { useResponsive } from '../hooks/useResponsive';
@@ -49,7 +49,7 @@ export const AddFixedExpenseSheet: React.FC<Props> = ({ visible, financingId, on
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1, backgroundColor: theme.bg }}>
         <View style={styles.header}>
           <Text style={styles.headerTitle}>Novo gasto mensal</Text>
-          <TouchableOpacity onPress={onClose}><Ionicons name="close" size={24} color={theme.textSecondary} /></TouchableOpacity>
+          <TouchableOpacity activeOpacity={0.75} onPress={onClose}><Ionicons name="close" size={24} color={theme.textSecondary} /></TouchableOpacity>
         </View>
         <ScrollView contentContainerStyle={[styles.body, contentStyle]} keyboardShouldPersistTaps="handled">
           <View style={styles.card}>
@@ -60,15 +60,15 @@ export const AddFixedExpenseSheet: React.FC<Props> = ({ visible, financingId, on
 
           <View style={styles.chips}>
             {SUGGESTIONS.map(s => (
-              <TouchableOpacity key={s} style={styles.chip} onPress={() => setName(s)}>
+              <PressableScale key={s} style={styles.chip} onPress={() => setName(s)}>
                 <Text style={styles.chipText}>{s}</Text>
-              </TouchableOpacity>
+              </PressableScale>
             ))}
           </View>
 
-          <TouchableOpacity style={[styles.saveBtn, saving && { opacity: 0.6 }]} onPress={save} disabled={saving}>
+          <PressableScale style={[styles.saveBtn, saving ? { opacity: 0.6 } : {}]} onPress={save} disabled={saving}>
             {saving ? <ActivityIndicator color={theme.onPrimary} /> : <Text style={styles.saveBtnText}>Salvar</Text>}
-          </TouchableOpacity>
+          </PressableScale>
         </ScrollView>
       </KeyboardAvoidingView>
     </SheetModal>

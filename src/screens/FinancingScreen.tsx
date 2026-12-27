@@ -1,9 +1,10 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useTheme, Theme, formatBRL } from '../theme';
+import { AnimatedProgress, CountUpText, FadeInUp, SkeletonScreen } from '../components/animations';
 import { useResponsive } from '../hooks/useResponsive';
 import { useCar } from '../contexts/CarContext';
 import { Installment, hasFinancing, isCurrentMonth } from '../types';
@@ -26,11 +27,7 @@ export const FinancingScreen: React.FC = () => {
   useFocusEffect(useCallback(() => { reload().catch(() => null); }, [reload]));
 
   if (loading || !car) {
-    return (
-      <View style={[styles.container, styles.center]}>
-        <ActivityIndicator size="large" color={theme.text} />
-      </View>
-    );
+    return <SkeletonScreen />;
   }
 
   if (!hasFinancing(car)) {
@@ -40,7 +37,7 @@ export const FinancingScreen: React.FC = () => {
         <Text style={styles.emptyTitle}>Sem financiamento</Text>
         <Text style={styles.emptySub}>Este carro não tem financiamento cadastrado.</Text>
         {!readOnly && (
-          <TouchableOpacity style={styles.emptyBtn} onPress={() => setShowAddFinancing(true)}>
+          <TouchableOpacity activeOpacity={0.75} style={styles.emptyBtn} onPress={() => setShowAddFinancing(true)}>
             <Text style={styles.emptyBtnText}>Adicionar financiamento</Text>
           </TouchableOpacity>
         )}
@@ -83,26 +80,26 @@ export const FinancingScreen: React.FC = () => {
   return (
     <View style={styles.container}>
       <ScrollView contentContainerStyle={[{ paddingTop: 12, paddingBottom: TAB_BAR_BOTTOM_OFFSET + 20 }, contentStyle]}>
-        <View style={styles.card}>
+        <FadeInUp index={0}><View style={styles.card}>
           <View style={styles.progressHeader}>
             <Text style={styles.progressLabel}>{paid.length} de {installments.length} parcelas</Text>
-            <Text style={styles.progressPct}>{Math.round(progress * 100)}%</Text>
+            <CountUpText style={styles.progressPct} value={progress * 100} format={n => `${Math.round(n)}%`} />
           </View>
           <View style={styles.progressBar}>
-            <View style={[styles.progressFill, { width: `${progress * 100}%` }]} />
+            <AnimatedProgress progress={progress} style={styles.progressFill} />
           </View>
-        </View>
+        </View></FadeInUp>
 
-        <View style={styles.card}>
+        <FadeInUp index={1}><View style={styles.card}>
           {car.vehicleValue > 0 && <Row label="Valor do veículo" value={formatBRL(car.vehicleValue)} theme={theme} />}
           {car.bank ? <Row label="Banco" value={car.bank} theme={theme} /> : null}
           <Row label="Custo total" value={formatBRL(paidTotal + remainingTotal)} theme={theme} />
           <Row label="Pago" value={formatBRL(paidTotal)} theme={theme} color="#30D158" />
           <Row label="Restante" value={formatBRL(remainingTotal)} theme={theme} color={theme.text} />
-        </View>
+        </View></FadeInUp>
 
         {featured && (
-          <View style={[styles.card, styles.quickPay]}>
+          <FadeInUp index={2}><View style={[styles.card, styles.quickPay]}>
             <View style={styles.quickPayHeader}>
               <Text style={styles.quickPayBadge}>{isCurrentMonth(featured) ? 'ESTE MÊS' : 'PRÓXIMA'}</Text>
               <Text style={styles.quickPayDays}>
@@ -110,21 +107,21 @@ export const FinancingScreen: React.FC = () => {
               </Text>
             </View>
             <Text style={styles.quickPayTitle}>Parcela {featured.number}</Text>
-            <Text style={styles.quickPayAmount}>{formatBRL(featured.amount)}</Text>
+            <CountUpText style={styles.quickPayAmount} value={featured.amount} format={formatBRL} />
             <Text style={styles.quickPayDate}>{formatDate(featured.dueDate)}</Text>
             {!readOnly && (
-              <TouchableOpacity style={styles.quickPayBtn} onPress={quickPay}>
+              <TouchableOpacity activeOpacity={0.75} style={styles.quickPayBtn} onPress={quickPay}>
                 <Text style={styles.quickPayBtnText}>Pagar agora</Text>
               </TouchableOpacity>
             )}
-          </View>
+          </View></FadeInUp>
         )}
 
         {!featured && (
-          <View style={[styles.card, styles.doneCard]}>
+          <FadeInUp index={2}><View style={[styles.card, styles.doneCard]}>
             <Ionicons name="trophy" size={36} color={theme.text} />
             <Text style={styles.doneTitle}>Financiamento quitado!</Text>
-          </View>
+          </View></FadeInUp>
         )}
 
         <View style={styles.card}>

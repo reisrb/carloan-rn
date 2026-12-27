@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -14,6 +14,7 @@ import { fuelService } from '../services/fuelService';
 import { ExportSheet } from '../components/ExportSheet';
 import { RootStackParamList, TAB_BAR_BOTTOM_OFFSET } from '../navigation';
 import { FabPlus, PressableScale, TopPill, TopPillButton } from '../components/ui';
+import { AnimatedBar, CountUpText, FadeInUp, SkeletonScreen } from '../components/animations';
 
 type Period = '3m' | '12m' | 'ano';
 const PERIODS: { key: Period; label: string; months: number }[] = [
@@ -46,7 +47,7 @@ export const ExpensesScreen: React.FC = () => {
   }, [financingId, reload]));
 
   if (loading || !car) {
-    return <View style={[styles.container, styles.center]}><ActivityIndicator size="large" color={theme.text} /></View>;
+    return <SkeletonScreen />;
   }
 
   const installments = car.installments;
@@ -147,13 +148,13 @@ export const ExpensesScreen: React.FC = () => {
           ))}
         </ScrollView>
 
-        <View style={styles.card}>
+        <FadeInUp index={0}><View style={styles.card}>
           <Text style={styles.periodLabel}>{PERIODS.find(x => x.key === period)!.label.toUpperCase()}</Text>
-          <Text style={styles.periodValue}>{formatBRL(periodTotal)}</Text>
+          <CountUpText style={styles.periodValue} value={periodTotal} format={formatBRL} />
           <View style={styles.chart}>
             {monthBuckets.map((b, i) => (
               <View key={i} style={styles.chartCol}>
-                <View style={[styles.chartBar, { height: Math.max(4, (b.total / maxBucket) * 72), opacity: b.total > 0 ? 1 : 0.25 }]} />
+                <AnimatedBar index={i} style={[styles.chartBar, { height: Math.max(4, (b.total / maxBucket) * 72), opacity: b.total > 0 ? 1 : 0.25 }]} />
                 <Text style={styles.chartLabel}>{b.label}</Text>
               </View>
             ))}
@@ -171,12 +172,12 @@ export const ExpensesScreen: React.FC = () => {
               <Text style={styles.splitValue}>{formatBRL(periodMaint)}</Text>
             </View>
           </View>
-        </View>
+        </View></FadeInUp>
 
-        <View style={[styles.card, styles.hero]}>
+        <FadeInUp index={1}><View style={[styles.card, styles.hero]}>
           <Text style={styles.heroLabel}>GASTO MENSAL ESTIMADO</Text>
-          <Text style={styles.heroValue}>{formatBRL(monthly)}</Text>
-        </View>
+          <CountUpText style={styles.heroValue} value={monthly} format={formatBRL} />
+        </View></FadeInUp>
 
         <Text style={styles.sectionHeader}>COMPOSIÇÃO MENSAL</Text>
         <View style={styles.card}>

@@ -13,6 +13,7 @@ import { CurrencyInput } from './CurrencyInput';
 import { formatDate, parseDate } from '../utils/date';
 import { showAlert, showConfirm } from '../utils/dialogs';
 import { PressableScale, StatusPill, SheetModal } from './ui';
+import { FadeInUp } from './animations';
 
 interface Props {
   visible: boolean;
@@ -182,7 +183,7 @@ export const AddFuelSheet: React.FC<Props> = ({
         <View style={styles.handle} />
         <View style={styles.header}>
           <Text style={styles.headerTitle}>{existing ? 'Editar abastecimento' : 'Abastecimento'}</Text>
-          <TouchableOpacity onPress={onClose} style={styles.closeBtn} accessibilityLabel="Fechar">
+          <TouchableOpacity activeOpacity={0.75} onPress={onClose} style={styles.closeBtn} accessibilityLabel="Fechar">
             <Ionicons name="close" size={20} color="#111111" />
           </TouchableOpacity>
         </View>
@@ -230,13 +231,13 @@ export const AddFuelSheet: React.FC<Props> = ({
             <Text style={styles.inputLabel}>Combustível</Text>
             <View style={styles.chips}>
               {['Comum', 'Aditivada', 'Podium', 'Álcool', 'Diesel', 'GNV'].map(t => (
-                <TouchableOpacity
+                <PressableScale
                   key={t}
-                  style={[styles.chip, fuelType === t && styles.chipActive]}
+                  style={[styles.chip, fuelType === t ? styles.chipActive : {}]}
                   onPress={() => setFuelType(fuelType === t ? '' : t)}
                 >
                   <Text style={[styles.chipText, fuelType === t && styles.chipTextActive]}>{t}</Text>
-                </TouchableOpacity>
+                </PressableScale>
               ))}
             </View>
 
@@ -266,7 +267,7 @@ export const AddFuelSheet: React.FC<Props> = ({
           </View>
 
           {(liters > 0 || cents > 0) && (
-            <View style={styles.calcCard}>
+            <FadeInUp index={0} distance={6}><View style={styles.calcCard}>
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={styles.calcLabel}>CÁLCULO AUTOMÁTICO{fuelType ? ` · ${fuelType.toUpperCase()}` : ''}</Text>
                 <Text style={styles.calcValue}>{liters > 0 ? `${liters.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} L` : '—'}</Text>
@@ -275,37 +276,37 @@ export const AddFuelSheet: React.FC<Props> = ({
                 </Text>
               </View>
               {fullTank && <StatusPill label="Tanque cheio" tone="success" icon="checkmark" />}
-            </View>
+            </View></FadeInUp>
           )}
 
-          <TouchableOpacity style={styles.moreRow} onPress={() => setShowMore(v => !v)}>
+          <TouchableOpacity activeOpacity={0.75} style={styles.moreRow} onPress={() => setShowMore(v => !v)}>
             <Text style={styles.moreText}>Mais detalhes</Text>
             <Ionicons name={showMore ? 'chevron-up' : 'chevron-down'} size={18} color="#6B6B72" />
           </TouchableOpacity>
           {showMore && (
-            <View style={styles.card}>
+            <FadeInUp index={0} distance={6}><View style={styles.card}>
               <TextInput style={styles.input} value={flag} onChangeText={setFlag} placeholder="Bandeira (ex: Shell)" placeholderTextColor="#AEAEB2" />
               <View style={styles.chips}>
                 {['Shell', 'Ipiranga', 'Petrobras', 'Ale', 'Vibra', 'Rodoil', 'Gulf'].map(f => (
-                  <TouchableOpacity
+                  <PressableScale
                     key={f}
-                    style={[styles.chip, flag === f && styles.chipActive]}
+                    style={[styles.chip, flag === f ? styles.chipActive : {}]}
                     onPress={() => setFlag(flag === f ? '' : f)}
                   >
                     <Text style={[styles.chipText, flag === f && styles.chipTextActive]}>{f}</Text>
-                  </TouchableOpacity>
+                  </PressableScale>
                 ))}
               </View>
               <View style={styles.sep} />
               <TextInput style={styles.input} value={local} onChangeText={setLocal} placeholder="Local (cidade / bairro)" placeholderTextColor="#AEAEB2" />
-            </View>
+            </View></FadeInUp>
           )}
 
           <PressableScale onPress={save} disabled={saving} style={[styles.saveBtn, saving ? { opacity: 0.6 } : {}]}>
             {saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.saveBtnText}>Salvar abastecimento</Text>}
           </PressableScale>
           {existing && (
-            <TouchableOpacity style={styles.deleteRow} onPress={remove} accessibilityLabel="Excluir abastecimento">
+            <TouchableOpacity activeOpacity={0.75} style={styles.deleteRow} onPress={remove} accessibilityLabel="Excluir abastecimento">
               <Text style={styles.deleteText}>Excluir abastecimento</Text>
             </TouchableOpacity>
           )}

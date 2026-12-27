@@ -9,6 +9,8 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import { useTheme, Theme } from '../theme';
+import { PressableScale } from '../components/ui';
+import { FadeInUp, SkeletonScreen } from '../components/animations';
 import { useResponsive } from '../hooks/useResponsive';
 import { FinancingWithInstallments } from '../types';
 import { financingService } from '../services/financingService';
@@ -60,7 +62,7 @@ export const EditCarScreen: React.FC = () => {
   }, [financingId]));
 
   if (loading || !car) {
-    return <View style={[styles.container, styles.center]}><ActivityIndicator size="large" color={theme.text} /></View>;
+    return <SkeletonScreen />;
   }
 
   const pickPhoto = async () => {
@@ -116,13 +118,14 @@ export const EditCarScreen: React.FC = () => {
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.container}>
       <ScrollView contentContainerStyle={[{ paddingTop: insets.top + 8, paddingBottom: TAB_BAR_BOTTOM_OFFSET + 20 }, contentStyle]} keyboardShouldPersistTaps="handled">
         <View style={styles.topBar}>
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
+          <TouchableOpacity activeOpacity={0.75} onPress={() => navigation.goBack()} style={styles.backBtn}>
             <Ionicons name="chevron-back" size={28} color={theme.text} />
           </TouchableOpacity>
           <Text style={styles.topTitle}>Editar carro</Text>
           <View style={{ width: 36 }} />
         </View>
 
+        <FadeInUp index={0}>
         <TouchableOpacity style={styles.photoBox} onPress={pickPhoto} activeOpacity={0.8}>
           {displayPhoto ? (
             <Image source={{ uri: displayPhoto }} style={styles.photo} />
@@ -133,12 +136,13 @@ export const EditCarScreen: React.FC = () => {
             </>
           )}
         </TouchableOpacity>
+        </FadeInUp>
 
-        <View style={styles.card}>
+        <FadeInUp index={1}><View style={styles.card}>
           <TextInput style={styles.input} value={carName} onChangeText={setCarName} placeholder="Nome do veículo" placeholderTextColor={theme.textSecondary} />
           <View style={styles.sep} />
           <TextInput style={styles.input} value={licensePlate} onChangeText={t => setLicensePlate(t.toUpperCase())} placeholder="Placa" placeholderTextColor={theme.textSecondary} autoCapitalize="characters" />
-        </View>
+        </View></FadeInUp>
 
         <Text style={styles.sectionHeader}>FICHA</Text>
         <View style={styles.card}>
@@ -168,7 +172,7 @@ export const EditCarScreen: React.FC = () => {
           <View style={styles.card}>
             <Text style={styles.membersTitle}>Compartilhado com</Text>
             {members.map((m, idx) => (
-              <View key={m.shareId}>
+              <FadeInUp key={m.shareId} index={idx}><View>
                 {idx > 0 && <View style={styles.sep} />}
                 <View style={styles.memberRow}>
                   <View style={[styles.memberAvatar, { backgroundColor: theme.primary + '30' }]}>
@@ -177,16 +181,16 @@ export const EditCarScreen: React.FC = () => {
                   <Text style={styles.memberUsername}>@{m.username}</Text>
                   <Text style={styles.memberPerm}>{m.permission === 'edit' ? 'editar' : 'ver'}</Text>
                 </View>
-              </View>
+              </View></FadeInUp>
             ))}
           </View>
         )}
 
-        <TouchableOpacity style={[styles.saveBtn, saving && { opacity: 0.6 }]} onPress={save} disabled={saving}>
+        <PressableScale style={[styles.saveBtn, saving ? { opacity: 0.6 } : {}]} onPress={save} disabled={saving}>
           {saving ? <ActivityIndicator color={theme.onPrimary} /> : <Text style={styles.saveBtnText}>Salvar</Text>}
-        </TouchableOpacity>
+        </PressableScale>
 
-        <TouchableOpacity style={styles.deleteBtn} onPress={remove}>
+        <TouchableOpacity activeOpacity={0.75} style={styles.deleteBtn} onPress={remove}>
           <Ionicons name="trash-outline" size={16} color={theme.spend} />
           <Text style={styles.deleteBtnText}>Excluir carro</Text>
         </TouchableOpacity>

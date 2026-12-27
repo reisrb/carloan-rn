@@ -1,7 +1,8 @@
 import React, { useMemo } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme, Theme, formatBRL } from '../theme';
+import { PressableScale } from './ui';
 import { Installment, installmentStatus } from '../types';
 import { STATUS_COLORS } from './StatusBadge';
 import { formatDate } from '../utils/date';
@@ -25,7 +26,7 @@ export const InstallmentRowItem: React.FC<Props> = ({ installment, readOnly, onP
   const color = STATUS_COLORS[status];
 
   return (
-    <TouchableOpacity style={styles.row} onPress={onPress} activeOpacity={0.7}>
+    <PressableScale style={styles.row} onPress={onPress}>
       <Ionicons name={STATUS_ICONS[status]} size={22} color={color} />
       <View style={styles.body}>
         <Text style={styles.number}>Parcela {installment.number}</Text>
@@ -44,7 +45,7 @@ export const InstallmentRowItem: React.FC<Props> = ({ installment, readOnly, onP
           )}
         </View>
       </View>
-    </TouchableOpacity>
+    </PressableScale>
   );
 };
 

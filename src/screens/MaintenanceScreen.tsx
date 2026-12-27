@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { useTheme, Theme, formatBRL } from '../theme';
@@ -13,6 +13,7 @@ import { ExportSheet } from '../components/ExportSheet';
 import { TAB_BAR_BOTTOM_OFFSET } from '../navigation';
 import { formatDate, daysUntil } from '../utils/date';
 import { FabPlus, PressableScale, StatusPill, TopPill, TopPillButton, PillTone } from '../components/ui';
+import { FadeInUp, SkeletonScreen } from '../components/animations';
 
 type GroupKey = 'agora' | 'embreve' | 'emdia' | 'semregistro';
 const GROUP_META: { key: GroupKey; label: string; icon: React.ComponentProps<typeof Ionicons>['name']; tone: PillTone }[] = [
@@ -129,7 +130,7 @@ export const MaintenanceScreen: React.FC = () => {
   };
 
   if (loading) {
-    return <View style={[styles.container, styles.center]}><ActivityIndicator size="large" color={theme.text} /></View>;
+    return <SkeletonScreen />;
   }
 
   const pending = items
@@ -162,7 +163,7 @@ export const MaintenanceScreen: React.FC = () => {
           </>
         )}
         {pending.length === 0 && done.length === 0 ? (
-          <Text style={styles.emptyLine}>Nenhuma manutenção registrada. Toque em + para adicionar.</Text>
+          <FadeInUp index={0}><Text style={styles.emptyLine}>Nenhuma manutenção registrada. Toque em + para adicionar.</Text></FadeInUp>
         ) : GROUP_META.map(group => {
           const groupItems = pending.filter(m => pendingBadge(m).group === group.key);
           if (groupItems.length === 0) return null;
@@ -179,7 +180,7 @@ export const MaintenanceScreen: React.FC = () => {
                 {groupItems.map((m, idx) => {
                   const badge = pendingBadge(m);
                   return (
-                    <View key={m.id}>
+                    <FadeInUp key={m.id} index={idx}><View>
                       {idx > 0 && <View style={styles.groupSep} />}
                       <PressableScale onPress={() => openEdit(m)} style={styles.groupRow}>
                         <Ionicons name={iconForMaintenance(m.description)} size={24} color={theme.textSecondary} />
@@ -195,7 +196,7 @@ export const MaintenanceScreen: React.FC = () => {
                           </Text>
                           {!readOnly && (
                             <View style={styles.pendingActions}>
-                              <TouchableOpacity style={styles.concludeBtn} onPress={() => openConclude(m)}>
+                              <TouchableOpacity activeOpacity={0.75} style={styles.concludeBtn} onPress={() => openConclude(m)}>
                                 <Ionicons name="checkmark-circle-outline" size={16} color={theme.text} />
                                 <Text style={styles.concludeText}>Concluir</Text>
                               </TouchableOpacity>
@@ -204,7 +205,7 @@ export const MaintenanceScreen: React.FC = () => {
                         </View>
                         <StatusPill label={badge.label} tone={badge.tone} icon={group.icon} />
                       </PressableScale>
-                    </View>
+                    </View></FadeInUp>
                   );
                 })}
               </View>
@@ -214,9 +215,10 @@ export const MaintenanceScreen: React.FC = () => {
 
         <Text style={[styles.sectionTitle, { marginTop: 20 }]}>Histórico</Text>
         {done.length === 0 ? (
-          <Text style={styles.emptyLine}>Nenhuma manutenção registrada.</Text>
-        ) : done.map(m => (
-          <TouchableOpacity key={m.id} style={styles.card} activeOpacity={0.7} onPress={() => openEdit(m)}>
+          <FadeInUp index={0}><Text style={styles.emptyLine}>Nenhuma manutenção registrada.</Text></FadeInUp>
+        ) : done.map((m, idx) => (
+          <FadeInUp key={m.id} index={idx}>
+          <TouchableOpacity style={styles.card} activeOpacity={0.7} onPress={() => openEdit(m)}>
             <View style={styles.cardHead}>
               <Text style={styles.cardTitle} numberOfLines={2}>{m.description}</Text>
               <Text style={styles.cardTotal}>{formatBRL(m.totalValue)}</Text>
@@ -246,6 +248,7 @@ export const MaintenanceScreen: React.FC = () => {
               </View>
             )}
           </TouchableOpacity>
+          </FadeInUp>
         ))}
       </ScrollView>
 

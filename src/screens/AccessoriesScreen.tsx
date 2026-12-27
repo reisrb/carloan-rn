@@ -1,8 +1,9 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { useTheme, Theme, formatBRL } from '../theme';
+import { AnimatedSegment, CountUpText, FadeInUp, SkeletonScreen } from '../components/animations';
 import { useResponsive } from '../hooks/useResponsive';
 import { useCar } from '../contexts/CarContext';
 import { Accessory, WishlistItem } from '../types';
@@ -69,7 +70,7 @@ export const AccessoriesScreen: React.FC = () => {
   };
 
   if (loading) {
-    return <View style={[styles.container, styles.center]}><ActivityIndicator size="large" color={theme.text} /></View>;
+    return <SkeletonScreen />;
   }
 
   const installedTotal = installed.reduce((s, a) => s + a.value, 0);
@@ -77,24 +78,25 @@ export const AccessoriesScreen: React.FC = () => {
   return (
     <View style={styles.container}>
       <View style={styles.segmentWrap}>
-        <View style={styles.segment}>
-          <TouchableOpacity style={[styles.segmentBtn, tab === 'installed' && styles.segmentBtnActive]} onPress={() => setTab('installed')}>
-            <Text style={[styles.segmentText, tab === 'installed' && styles.segmentTextActive]}>Instalados</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={[styles.segmentBtn, tab === 'wishlist' && styles.segmentBtnActive]} onPress={() => setTab('wishlist')}>
-            <Text style={[styles.segmentText, tab === 'wishlist' && styles.segmentTextActive]}>Quero colocar</Text>
-          </TouchableOpacity>
-        </View>
+        <AnimatedSegment
+          options={['Instalados', 'Quero colocar']}
+          selectedIndex={tab === 'installed' ? 0 : 1}
+          onSelect={i => setTab(i === 0 ? 'installed' : 'wishlist')}
+          trackColor={theme.separator}
+          activeColor={theme.card}
+          textColor={theme.textSecondary}
+          activeTextColor={theme.text}
+        />
       </View>
 
       <ScrollView contentContainerStyle={[{ paddingBottom: TAB_BAR_BOTTOM_OFFSET + 80 }, contentStyle]}>
         {tab === 'installed' ? (
           installed.length === 0 ? (
-            <Text style={styles.emptyLine}>Nenhum acessório instalado.</Text>
+            <FadeInUp index={0}><Text style={styles.emptyLine}>Nenhum acessório instalado.</Text></FadeInUp>
           ) : (
             <>
-              {installed.map(a => (
-                <View key={a.id} style={styles.row}>
+              {installed.map((a, idx) => (
+                <FadeInUp key={a.id} index={idx}><View style={styles.row}>
                   <View style={styles.bullet} />
                   <View style={styles.rowBody}>
                     <Text style={styles.rowName}>{a.name}</Text>
@@ -102,23 +104,23 @@ export const AccessoriesScreen: React.FC = () => {
                   </View>
                   <Text style={styles.rowValue}>{formatBRL(a.value)}</Text>
                   {!readOnly && (
-                    <TouchableOpacity onPress={() => removeAcc(a)} style={styles.removeBtn}>
+                    <TouchableOpacity activeOpacity={0.75} onPress={() => removeAcc(a)} style={styles.removeBtn}>
                       <Ionicons name="close-circle" size={18} color={theme.textSecondary} />
                     </TouchableOpacity>
                   )}
-                </View>
+                </View></FadeInUp>
               ))}
               <View style={styles.totalRow}>
                 <Text style={styles.totalLabel}>Total instalado</Text>
-                <Text style={styles.totalValue}>{formatBRL(installedTotal)}</Text>
+                <CountUpText style={styles.totalValue} value={installedTotal} format={formatBRL} />
               </View>
             </>
           )
         ) : (
           wishlist.length === 0 ? (
-            <Text style={styles.emptyLine}>Nenhum acessório na lista de desejos.</Text>
-          ) : wishlist.map(w => (
-            <View key={w.id} style={styles.card}>
+            <FadeInUp index={0}><Text style={styles.emptyLine}>Nenhum acessório na lista de desejos.</Text></FadeInUp>
+          ) : wishlist.map((w, idx) => (
+            <FadeInUp key={w.id} index={idx}><View style={styles.card}>
               <View style={styles.cardHead}>
                 <Text style={styles.rowName}>{w.name}</Text>
                 {w.estimatedValue > 0 && <Text style={styles.rowValue}>{formatBRL(w.estimatedValue)}</Text>}
@@ -129,24 +131,24 @@ export const AccessoriesScreen: React.FC = () => {
                 </View>
                 {!readOnly && (
                   <View style={styles.wishActions}>
-                    <TouchableOpacity style={styles.installBtn} onPress={() => openInstall(w)}>
+                    <TouchableOpacity activeOpacity={0.75} style={styles.installBtn} onPress={() => openInstall(w)}>
                       <Ionicons name="checkmark-circle-outline" size={16} color={theme.text} />
                       <Text style={styles.installText}>Instalar</Text>
                     </TouchableOpacity>
-                    <TouchableOpacity onPress={() => removeWish(w)} style={styles.removeBtn}>
+                    <TouchableOpacity activeOpacity={0.75} onPress={() => removeWish(w)} style={styles.removeBtn}>
                       <Ionicons name="close-circle" size={18} color={theme.textSecondary} />
                     </TouchableOpacity>
                   </View>
                 )}
               </View>
               {w.notes ? <Text style={styles.notes}>{w.notes}</Text> : null}
-            </View>
+            </View></FadeInUp>
           ))
         )}
       </ScrollView>
 
       {!readOnly && (
-        <TouchableOpacity
+        <TouchableOpacity activeOpacity={0.75}
           style={[styles.fab, { bottom: TAB_BAR_BOTTOM_OFFSET + 16 }]}
           onPress={() => { if (tab === 'installed') { setAccInitial(null); setInstallingWishId(null); setShowAccSheet(true); } else { setShowWishSheet(true); } }}
           activeOpacity={0.85}

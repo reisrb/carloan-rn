@@ -41,7 +41,7 @@ export function InstallBanner() {
           {' '}e depois{' '}
           <Text style={{ fontWeight: '600' }}>"Adicionar à Tela de Início"</Text>
         </Text>
-        <TouchableOpacity onPress={dismiss} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
+        <TouchableOpacity activeOpacity={0.75} onPress={dismiss} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
           <Ionicons name="close" size={18} color={theme.textSecondary} />
         </TouchableOpacity>
       </View>

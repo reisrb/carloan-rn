@@ -1,12 +1,14 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import {
-  View, Text, StyleSheet, FlatList, TouchableOpacity, ActivityIndicator,
+  View, Text, StyleSheet, FlatList, TouchableOpacity,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme, Theme } from '../theme';
+import { PressableScale } from '../components/ui';
+import { FadeInUp, SkeletonScreen } from '../components/animations';
 import { useResponsive } from '../hooks/useResponsive';
 import { Installment, InstallmentStatus, installmentStatus } from '../types';
 import { financingService } from '../services/financingService';
@@ -48,17 +50,13 @@ export const InstallmentListScreen: React.FC = () => {
     : installments.filter(i => installmentStatus(i) === filter);
 
   if (loading) {
-    return (
-      <View style={[styles.container, styles.center]}>
-        <ActivityIndicator size="large" color={theme.text} />
-      </View>
-    );
+    return <SkeletonScreen />;
   }
 
   return (
     <View style={styles.container}>
       <View style={[styles.topBar, { paddingTop: insets.top + 8 }]}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
+        <TouchableOpacity activeOpacity={0.75} onPress={() => navigation.goBack()} style={styles.backBtn}>
           <Ionicons name="chevron-back" size={28} color={theme.text} />
         </TouchableOpacity>
         <Text style={styles.topTitle}>Parcelas</Text>
@@ -67,13 +65,13 @@ export const InstallmentListScreen: React.FC = () => {
 
       <View style={styles.filters}>
         {FILTERS.map(f => (
-          <TouchableOpacity
+          <PressableScale
             key={f.key}
-            style={[styles.chip, filter === f.key && styles.chipActive]}
+            style={[styles.chip, filter === f.key ? styles.chipActive : {}]}
             onPress={() => setFilter(f.key)}
           >
             <Text style={[styles.chipText, filter === f.key && styles.chipTextActive]}>{f.label}</Text>
-          </TouchableOpacity>
+          </PressableScale>
         ))}
       </View>
 
@@ -82,16 +80,16 @@ export const InstallmentListScreen: React.FC = () => {
         keyExtractor={i => i.id}
         contentContainerStyle={[{ paddingBottom: TAB_BAR_BOTTOM_OFFSET + 20 }, contentStyle]}
         ListEmptyComponent={
-          <Text style={styles.empty}>Nenhuma parcela neste filtro</Text>
+          <FadeInUp index={0}><Text style={styles.empty}>Nenhuma parcela neste filtro</Text></FadeInUp>
         }
         renderItem={({ item, index }) => (
-          <View style={[styles.rowCard, index === 0 && { marginTop: 4 }]}>
+          <FadeInUp index={index}><View style={[styles.rowCard, index === 0 && { marginTop: 4 }]}>
             <InstallmentRowItem
               installment={item}
               readOnly={readOnly}
               onPress={() => navigation.navigate('InstallmentDetail', { financingId, installmentId: item.id, readOnly })}
             />
-          </View>
+          </View></FadeInUp>
         )}
       />
     </View>

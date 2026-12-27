@@ -1,6 +1,6 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import {
-  View, Text, StyleSheet, Animated, TextInput, ActivityIndicator, RefreshControl,
+  View, Text, StyleSheet, Animated, TextInput, RefreshControl,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
@@ -17,6 +17,7 @@ import { AddCarSheet } from '../components/AddCarSheet';
 import { RootStackParamList, TAB_BAR_BOTTOM_OFFSET } from '../navigation';
 import { showTabBar } from '../navigation/tabBarController';
 import { FabPlus, TopPill, TopPillButton } from '../components/ui';
+import { FadeInUp, SkeletonScreen } from '../components/animations';
 import { adminService } from '../services/adminService';
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
@@ -94,11 +95,7 @@ export const CarsListScreen: React.FC = () => {
   };
 
   if (loading) {
-    return (
-      <View style={[styles.container, styles.center]}>
-        <ActivityIndicator size="large" color={theme.text} />
-      </View>
-    );
+    return <SkeletonScreen />;
   }
 
   const q = query.trim().toLowerCase();
@@ -125,6 +122,7 @@ export const CarsListScreen: React.FC = () => {
         </TopPill>
       </View>
       {searching && (
+        <FadeInUp distance={6}>
         <TextInput
           style={styles.searchInput}
           value={query}
@@ -134,6 +132,7 @@ export const CarsListScreen: React.FC = () => {
           autoFocus
           autoCapitalize="none"
         />
+        </FadeInUp>
       )}
       <Animated.FlatList
         data={data}
@@ -142,32 +141,36 @@ export const CarsListScreen: React.FC = () => {
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true })}
         scrollEventThrottle={16}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.text} />}
-        renderItem={({ item }: any) => {
+        renderItem={({ item, index }: any) => {
           if (item.type === 'header') return (
             <Animated.View style={{ transform: [{ scale: titleScale }, { translateY: titleShift }], transformOrigin: 'left center' } as any}>
               <Text style={styles.title}>{username ? `Olá, ${username}` : 'Olá'}</Text>
               <Text style={styles.subtitle}>Seus carros</Text>
             </Animated.View>
           );
-          if (item.type === 'shared-header') return <Text style={[styles.title, { fontSize: 18, marginTop: 20 }]}>{item.label}</Text>;
+          if (item.type === 'shared-header') return (
+            <FadeInUp index={index}><Text style={[styles.title, { fontSize: 18, marginTop: 20 }]}>{item.label}</Text></FadeInUp>
+          );
           if (item.type === 'empty') {
             return (
-              <View style={styles.empty}>
+              <FadeInUp index={1}><View style={styles.empty}>
                 <Ionicons name="car-sport-outline" size={56} color={theme.textTertiary} />
                 <Text style={styles.emptyTitle}>Nenhum carro</Text>
                 <Text style={styles.emptySub}>Toque em + para adicionar seu veículo.</Text>
-              </View>
+              </View></FadeInUp>
             );
           }
           const isReadOnly = item.type === 'shared' && item.car.permission === 'view';
           const ownerUsername: string | undefined = item.type === 'shared' ? item.car.ownerUsername : undefined;
           return (
+            <FadeInUp index={index}>
             <CarCard
               car={item.car}
               paidCount={paidCounts[item.car.id] ?? 0}
               ownerUsername={ownerUsername}
               onPress={() => navigation.navigate('CarHub', { financingId: item.car.id, readOnly: isReadOnly, ownerUsername })}
             />
+            </FadeInUp>
           );
         }}
       />

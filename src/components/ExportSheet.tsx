@@ -45,13 +45,13 @@ export const ExportSheet: React.FC<Props> = ({ visible, html, title, onClose }) 
         <TouchableOpacity activeOpacity={1} style={styles.sheet}>
           <Text style={styles.title}>Exportar relatório</Text>
 
-          <TouchableOpacity style={styles.opt} onPress={download} disabled={sending}>
+          <TouchableOpacity activeOpacity={0.75} style={styles.opt} onPress={download} disabled={sending}>
             <Ionicons name="download-outline" size={22} color={theme.text} />
             <Text style={styles.optText}>Baixar PDF</Text>
           </TouchableOpacity>
 
           {EMAIL_ENABLED && (
-            <TouchableOpacity style={styles.opt} onPress={email} disabled={sending}>
+            <TouchableOpacity activeOpacity={0.75} style={styles.opt} onPress={email} disabled={sending}>
               {sending
                 ? <ActivityIndicator size="small" color={theme.text} />
                 : <Ionicons name="mail-outline" size={22} color={theme.text} />}
@@ -59,7 +59,7 @@ export const ExportSheet: React.FC<Props> = ({ visible, html, title, onClose }) 
             </TouchableOpacity>
           )}
 
-          <TouchableOpacity style={styles.cancel} onPress={onClose} disabled={sending}>
+          <TouchableOpacity activeOpacity={0.75} style={styles.cancel} onPress={onClose} disabled={sending}>
             <Text style={styles.cancelText}>Cancelar</Text>
           </TouchableOpacity>
         </TouchableOpacity>

@@ -5,6 +5,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme, Theme } from '../theme';
+import { FadeInUp } from '../components/animations';
 import { useResponsive } from '../hooks/useResponsive';
 import { authService } from '../services/authService';
 import { realtimeService } from '../services/realtimeService';
@@ -80,7 +81,7 @@ export const AuthScreen: React.FC = () => {
   if (screen === 'pending') {
     return (
       <View style={styles.container}>
-        <View style={styles.successBox}>
+        <FadeInUp index={0} style={{ flex: 1 }}><View style={styles.successBox}>
           <ActivityIndicator size="large" color={theme.text} style={{ marginBottom: 8 }} />
           <Text style={styles.successTitle}>Aguardando aprovação</Text>
           <Text style={styles.successText}>
@@ -89,10 +90,10 @@ export const AuthScreen: React.FC = () => {
           <Text style={styles.successSub}>
             Você será notificado automaticamente quando sua conta for aprovada.
           </Text>
-          <TouchableOpacity style={[styles.backBtn, { backgroundColor: theme.card, marginTop: 8 }]} onPress={resetToLogin}>
+          <TouchableOpacity activeOpacity={0.75} style={[styles.backBtn, { backgroundColor: theme.card, marginTop: 8 }]} onPress={resetToLogin}>
             <Text style={[styles.backBtnText, { color: theme.textSecondary }]}>Voltar para o login</Text>
           </TouchableOpacity>
-        </View>
+        </View></FadeInUp>
       </View>
     );
   }
@@ -100,16 +101,16 @@ export const AuthScreen: React.FC = () => {
   if (screen === 'approved') {
     return (
       <View style={styles.container}>
-        <View style={styles.successBox}>
+        <FadeInUp index={0} style={{ flex: 1 }}><View style={styles.successBox}>
           <Ionicons name="checkmark-circle" size={64} color={theme.text} />
           <Text style={styles.successTitle}>Conta aprovada!</Text>
           <Text style={styles.successText}>
             Sua conta foi aprovada. Você já pode entrar no app.
           </Text>
-          <TouchableOpacity style={styles.backBtn} onPress={resetToLogin}>
+          <TouchableOpacity activeOpacity={0.75} style={styles.backBtn} onPress={resetToLogin}>
             <Text style={styles.backBtnText}>Fazer login</Text>
           </TouchableOpacity>
-        </View>
+        </View></FadeInUp>
       </View>
     );
   }
@@ -120,21 +121,21 @@ export const AuthScreen: React.FC = () => {
       style={styles.container}
     >
       <ScrollView contentContainerStyle={[styles.inner, contentStyle]} keyboardShouldPersistTaps="handled">
-        <View style={styles.logoBox}>
+        <FadeInUp index={0}><View style={styles.logoBox}>
           <View style={styles.logoCircle}><Ionicons name="car-sport" size={30} color={theme.onPrimary} /></View>
           <Text style={styles.logoTitle}>CarLoan</Text>
           <Text style={styles.logoSub}>Seu carro em dia, sem surpresas</Text>
-        </View>
+        </View></FadeInUp>
 
-        <View style={styles.card}>
+        <FadeInUp index={1}><View style={styles.card}>
           <View style={styles.segControl}>
-            <TouchableOpacity
+            <TouchableOpacity activeOpacity={0.75}
               style={[styles.seg, mode === 'login' && styles.segActive]}
               onPress={() => { setMode('login'); setScreen('login'); }}
             >
               <Text style={[styles.segText, mode === 'login' && styles.segTextActive]}>Entrar</Text>
             </TouchableOpacity>
-            <TouchableOpacity
+            <TouchableOpacity activeOpacity={0.75}
               style={[styles.seg, mode === 'register' && styles.segActive]}
               onPress={() => { setMode('register'); setScreen('register'); }}
             >
@@ -183,8 +184,9 @@ export const AuthScreen: React.FC = () => {
               onSubmitEditing={handle}
             />
           </View>
-        </View>
+        </View></FadeInUp>
 
+        <FadeInUp index={2}>
         <TouchableOpacity
           style={[styles.btn, loading && styles.btnDisabled]}
           onPress={handle}
@@ -196,12 +198,13 @@ export const AuthScreen: React.FC = () => {
             : <Text style={styles.btnText}>{mode === 'login' ? 'Entrar' : 'Criar conta'}</Text>
           }
         </TouchableOpacity>
+        </FadeInUp>
 
         {errorMsg && (
-          <View style={styles.errorBox}>
+          <FadeInUp index={0} distance={6}><View style={styles.errorBox}>
             <Ionicons name="alert-circle" size={16} color="#e53e3e" style={{ marginTop: 1 }} />
             <Text style={styles.errorText}>{errorMsg}</Text>
-          </View>
+          </View></FadeInUp>
         )}
 
         {mode === 'login' && (

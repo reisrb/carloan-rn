@@ -14,6 +14,7 @@ import { TAB_BAR_BOTTOM_OFFSET } from '../navigation';
 import { showTabBar } from '../navigation/tabBarController';
 import { AppearanceScreen } from './AppearanceScreen';
 import { SheetModal } from '../components/ui';
+import { FadeInUp } from '../components/animations';
 import { showAlert } from '../utils/dialogs';
 
 export const ProfileScreen: React.FC = () => {
@@ -71,30 +72,30 @@ export const ProfileScreen: React.FC = () => {
   return (
     <View style={styles.container}>
       <ScrollView contentContainerStyle={[{ paddingBottom: TAB_BAR_BOTTOM_OFFSET + 20 }, contentStyle]}>
-        <View style={styles.heroCard}>
+        <FadeInUp index={0}><View style={styles.heroCard}>
           <View style={styles.heroIcon}>
             <Ionicons name="car-sport" size={32} color={theme.text} />
           </View>
           <Text style={styles.heroTitle}>CarLoan</Text>
           {username && <Text style={styles.heroUser}>@{username}</Text>}
           <Text style={styles.heroSub}>Gestão de financiamento de veículos</Text>
-          <TouchableOpacity style={styles.logoutBtn} onPress={() => setShowLogout(true)}>
+          <TouchableOpacity activeOpacity={0.75} style={styles.logoutBtn} onPress={() => setShowLogout(true)}>
             <Ionicons name="log-out-outline" size={15} color={theme.spend} />
             <Text style={styles.logoutText}>Sair</Text>
           </TouchableOpacity>
-        </View>
+        </View></FadeInUp>
 
         <Text style={styles.sectionHeader}>PERSONALIZAÇÃO</Text>
-        <View style={styles.card}>
+        <FadeInUp index={1}><View style={styles.card}>
           <ActionRow
             icon="color-palette-outline" iconColor={theme.text}
             title="Visual" subtitle="Tema escuro, monocromático"
             onPress={() => setShowAppearance(true)}
           />
-        </View>
+        </View></FadeInUp>
 
         <Text style={styles.sectionHeader}>DADOS</Text>
-        <View style={styles.card}>
+        <FadeInUp index={2}><View style={styles.card}>
           <ActionRow
             icon="share-outline" iconColor={theme.text}
             title="Exportar dados" subtitle="Gera um JSON com todos os financiamentos"
@@ -108,7 +109,7 @@ export const ProfileScreen: React.FC = () => {
             subtitleColor={importMsg ? '#30D158' : undefined}
             onPress={handleImport}
           />
-        </View>
+        </View></FadeInUp>
 
         {isAdmin && (
           <>
@@ -118,18 +119,18 @@ export const ProfileScreen: React.FC = () => {
                 <Text style={styles.emptyCard}>Nenhum usuário aguardando aprovação</Text>
               ) : (
                 pendingUsers.map((u, idx) => (
-                  <View key={u.id}>
+                  <FadeInUp key={u.id} index={idx}><View>
                     {idx > 0 && <View style={styles.sep} />}
                     <View style={styles.pendingRow}>
                       <View style={{ flex: 1 }}>
                         <Text style={styles.pendingName}>@{u.username}</Text>
                         <Text style={styles.pendingMeta}>{u.email}</Text>
                       </View>
-                      <TouchableOpacity style={styles.approveBtn} onPress={() => handleApprove(u)}>
+                      <TouchableOpacity activeOpacity={0.75} style={styles.approveBtn} onPress={() => handleApprove(u)}>
                         <Text style={styles.approveBtnText}>Aprovar</Text>
                       </TouchableOpacity>
                     </View>
-                  </View>
+                  </View></FadeInUp>
                 ))
               )}
             </View>
@@ -141,7 +142,7 @@ export const ProfileScreen: React.FC = () => {
         <View style={{ flex: 1, backgroundColor: theme.bg }}>
           <View style={[styles.card, { margin: 0, borderRadius: 0, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16, paddingTop: 20, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: theme.border }]}>
             <Text style={{ fontSize: 28, fontWeight: '800', letterSpacing: -0.5, color: theme.text, flex: 1 }}>Visual</Text>
-            <TouchableOpacity onPress={() => setShowAppearance(false)}>
+            <TouchableOpacity activeOpacity={0.75} onPress={() => setShowAppearance(false)}>
               <Ionicons name="close" size={24} color={theme.textSecondary} />
             </TouchableOpacity>
           </View>
@@ -155,10 +156,10 @@ export const ProfileScreen: React.FC = () => {
             <Text style={styles.logoutModalTitle}>Sair do app?</Text>
             <Text style={styles.logoutModalSub}>Você precisará fazer login novamente.</Text>
             <View style={styles.logoutModalBtns}>
-              <TouchableOpacity style={styles.logoutModalCancel} onPress={() => setShowLogout(false)}>
+              <TouchableOpacity activeOpacity={0.75} style={styles.logoutModalCancel} onPress={() => setShowLogout(false)}>
                 <Text style={styles.logoutModalCancelText}>Cancelar</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.logoutModalConfirm} onPress={() => authService.signOut()}>
+              <TouchableOpacity activeOpacity={0.75} style={styles.logoutModalConfirm} onPress={() => authService.signOut()}>
                 <Text style={styles.logoutModalConfirmText}>Sair</Text>
               </TouchableOpacity>
             </View>

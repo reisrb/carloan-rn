@@ -1,12 +1,14 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import {
-  View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator,
+  View, Text, StyleSheet, ScrollView, TouchableOpacity,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme, Theme, formatBRL } from '../theme';
+import { PressableScale } from '../components/ui';
+import { AnimatedSegment, FadeInUp, SkeletonScreen } from '../components/animations';
 import { useResponsive } from '../hooks/useResponsive';
 import { FinancingWithInstallments, InstallmentRow, isCurrentMonth } from '../types';
 import { financingService } from '../services/financingService';
@@ -39,11 +41,7 @@ export const SimulationScreen: React.FC = () => {
   }, [financingId]));
 
   if (loading || !financing) {
-    return (
-      <View style={[styles.container, styles.center]}>
-        <ActivityIndicator size="large" color={theme.text} />
-      </View>
-    );
+    return <SkeletonScreen />;
   }
 
   const allRows: InstallmentRow[] = financing.installments.map(i => ({
@@ -82,7 +80,7 @@ export const SimulationScreen: React.FC = () => {
     <View style={styles.container}>
       <ScrollView contentContainerStyle={[{ paddingTop: insets.top + 8, paddingBottom: TAB_BAR_BOTTOM_OFFSET + 20 }, contentStyle]}>
         <View style={styles.topBar}>
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
+          <TouchableOpacity activeOpacity={0.75} onPress={() => navigation.goBack()} style={styles.backBtn}>
             <Ionicons name="chevron-back" size={28} color={theme.text} />
           </TouchableOpacity>
           <Text style={styles.topTitle}>Antecipação</Text>
@@ -91,28 +89,31 @@ export const SimulationScreen: React.FC = () => {
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.presets}>
           {presets.map(p => (
-            <TouchableOpacity key={p.label} style={styles.presetChip} onPress={() => setSelected(new Set(p.numbers()))}>
+            <PressableScale key={p.label} style={styles.presetChip} onPress={() => setSelected(new Set(p.numbers()))}>
               <Text style={styles.presetText}>{p.label}</Text>
-            </TouchableOpacity>
+            </PressableScale>
           ))}
           {selected.size > 0 && (
-            <TouchableOpacity style={[styles.presetChip, { backgroundColor: theme.spend + '14' }]} onPress={() => setSelected(new Set())}>
+            <TouchableOpacity activeOpacity={0.75} style={[styles.presetChip, { backgroundColor: theme.spend + '14' }]} onPress={() => setSelected(new Set())}>
               <Text style={[styles.presetText, { color: theme.spend }]}>Limpar</Text>
             </TouchableOpacity>
           )}
         </ScrollView>
 
-        <View style={styles.segControl}>
-          <TouchableOpacity style={[styles.seg, mode === 'term' && styles.segActive]} onPress={() => setMode('term')}>
-            <Text style={[styles.segText, mode === 'term' && styles.segTextActive]}>Reduzir prazo</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={[styles.seg, mode === 'monthly' && styles.segActive]} onPress={() => setMode('monthly')}>
-            <Text style={[styles.segText, mode === 'monthly' && styles.segTextActive]}>Reduzir prestação</Text>
-          </TouchableOpacity>
+        <View style={{ marginHorizontal: 16, marginBottom: 12 }}>
+          <AnimatedSegment
+            options={['Reduzir prazo', 'Reduzir prestação']}
+            selectedIndex={mode === 'term' ? 0 : 1}
+            onSelect={i => setMode(i === 0 ? 'term' : 'monthly')}
+            trackColor={theme.card}
+            activeColor={theme.primary}
+            textColor={theme.textSecondary}
+            activeTextColor={theme.onPrimary}
+          />
         </View>
 
         {result && (
-          <View style={[styles.card, styles.resultCard]}>
+          <FadeInUp index={0} distance={8}><View style={[styles.card, styles.resultCard]}>
             <Row label={`Parcelas selecionadas`} value={`${result.selectedNumbers.length}`} theme={theme} />
             <Row label="Pagar agora (amortização)" value={formatBRL(result.principalToPayNow)} theme={theme} />
             <Row label="Juros evitados nas selecionadas" value={formatBRL(result.interestSkipped)} theme={theme} />
@@ -132,18 +133,18 @@ export const SimulationScreen: React.FC = () => {
                 <Row label="Juros economizados" value={formatBRL(result.reduceMonthly.totalInterestSaved)} theme={theme} color="#30D158" />
               </>
             )}
-          </View>
+          </View></FadeInUp>
         )}
 
         <Text style={styles.sectionHeader}>SELECIONE AS PARCELAS</Text>
         <View style={styles.card}>
-          {unpaid.length === 0 && <Text style={styles.empty}>Nenhuma parcela em aberto</Text>}
+          {unpaid.length === 0 && <FadeInUp index={0}><Text style={styles.empty}>Nenhuma parcela em aberto</Text></FadeInUp>}
           {unpaid.map((i, idx) => {
             const isSelected = selected.has(i.number);
             return (
-              <View key={i.id}>
+              <FadeInUp key={i.id} index={idx}><View>
                 {idx > 0 && <View style={styles.sep} />}
-                <TouchableOpacity
+                <TouchableOpacity activeOpacity={0.75}
                   style={[styles.instRow, isSelected && { backgroundColor: theme.cardElevated }]}
                   onPress={() => toggle(i.number)}
                   activeOpacity={0.7}
@@ -169,7 +170,7 @@ export const SimulationScreen: React.FC = () => {
                     <Text style={styles.instSub}>amortização</Text>
                   </View>
                 </TouchableOpacity>
-              </View>
+              </View></FadeInUp>
             );
           })}
         </View>

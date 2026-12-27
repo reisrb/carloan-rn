@@ -3,7 +3,8 @@ import {
   View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity,
   ActivityIndicator, KeyboardAvoidingView, Platform,
 } from 'react-native';
-import { SheetModal } from './ui';
+import { PressableScale, SheetModal } from './ui';
+import { AnimatedSegment } from './animations';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme, Theme } from '../theme';
 import { useResponsive } from '../hooks/useResponsive';
@@ -50,7 +51,7 @@ export const AddWishlistSheet: React.FC<Props> = ({ visible, financingId, onClos
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1, backgroundColor: theme.bg }}>
         <View style={styles.header}>
           <Text style={styles.headerTitle}>Quero colocar</Text>
-          <TouchableOpacity onPress={onClose}><Ionicons name="close" size={24} color={theme.textSecondary} /></TouchableOpacity>
+          <TouchableOpacity activeOpacity={0.75} onPress={onClose}><Ionicons name="close" size={24} color={theme.textSecondary} /></TouchableOpacity>
         </View>
         <ScrollView contentContainerStyle={[styles.body, contentStyle]} keyboardShouldPersistTaps="handled">
           <View style={styles.card}>
@@ -60,21 +61,23 @@ export const AddWishlistSheet: React.FC<Props> = ({ visible, financingId, onClos
           </View>
 
           <Text style={styles.sectionHeader}>PRIORIDADE</Text>
-          <View style={styles.segment}>
-            {PRIORITIES.map((p, i) => (
-              <TouchableOpacity key={p} style={[styles.segmentBtn, priority === i && styles.segmentBtnActive]} onPress={() => setPriority(i)}>
-                <Text style={[styles.segmentText, priority === i && styles.segmentTextActive]}>{p}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
+          <AnimatedSegment
+            options={PRIORITIES}
+            selectedIndex={priority}
+            onSelect={setPriority}
+            trackColor={theme.separator}
+            activeColor={theme.card}
+            textColor={theme.textSecondary}
+            activeTextColor={theme.text}
+          />
 
           <View style={styles.card}>
             <TextInput style={[styles.input, { minHeight: 80 }]} value={notes} onChangeText={setNotes} placeholder="Notas (opcional)" placeholderTextColor={theme.textSecondary} multiline />
           </View>
 
-          <TouchableOpacity style={[styles.saveBtn, saving && { opacity: 0.6 }]} onPress={save} disabled={saving}>
+          <PressableScale style={[styles.saveBtn, saving ? { opacity: 0.6 } : {}]} onPress={save} disabled={saving}>
             {saving ? <ActivityIndicator color={theme.onPrimary} /> : <Text style={styles.saveBtnText}>Salvar</Text>}
-          </TouchableOpacity>
+          </PressableScale>
         </ScrollView>
       </KeyboardAvoidingView>
     </SheetModal>

@@ -9,6 +9,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import { useTheme, Theme, formatBRL } from '../theme';
+import { CountUpText, FadeInUp, SkeletonScreen } from '../components/animations';
 import { useResponsive } from '../hooks/useResponsive';
 import { Installment, installmentStatus } from '../types';
 import { financingService } from '../services/financingService';
@@ -62,10 +63,11 @@ export const InstallmentDetailScreen: React.FC = () => {
     load().catch(() => null).finally(() => setLoading(false));
   }, [load]));
 
-  if (loading || !installment) {
+  if (loading) return <SkeletonScreen />;
+  if (!installment) {
     return (
       <View style={[styles.container, styles.center]}>
-        {loading ? <ActivityIndicator size="large" color={theme.text} /> : <Text style={{ color: theme.textSecondary }}>Parcela não encontrada</Text>}
+        <Text style={{ color: theme.textSecondary }}>Parcela não encontrada</Text>
       </View>
     );
   }
@@ -137,12 +139,12 @@ export const InstallmentDetailScreen: React.FC = () => {
     <View style={styles.container}>
       <ScrollView contentContainerStyle={[{ paddingTop: insets.top + 8, paddingBottom: TAB_BAR_BOTTOM_OFFSET + 20 }, contentStyle]}>
         <View style={styles.topBar}>
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
+          <TouchableOpacity activeOpacity={0.75} onPress={() => navigation.goBack()} style={styles.backBtn}>
             <Ionicons name="chevron-back" size={28} color={theme.text} />
           </TouchableOpacity>
           <Text style={styles.topTitle}>Parcela {installment.number}</Text>
           {!readOnly ? (
-            <TouchableOpacity
+            <TouchableOpacity activeOpacity={0.75}
               onPress={() => setShowEditSheet(true)}
               style={styles.editBtn}
               accessibilityLabel="Editar parcela"
@@ -154,34 +156,34 @@ export const InstallmentDetailScreen: React.FC = () => {
           )}
         </View>
 
-        <View style={[styles.card, { alignItems: 'center', gap: 6 }]}>
+        <FadeInUp index={0}><View style={[styles.card, { alignItems: 'center', gap: 6 }]}>
           <StatusBadge status={status} />
-          <Text style={styles.bigAmount}>{formatBRL(payment?.paidAmount ?? installment.amount)}</Text>
+          <CountUpText style={styles.bigAmount} value={payment?.paidAmount ?? installment.amount} format={formatBRL} />
           <Text style={styles.dueDate}>Vencimento {formatDate(installment.dueDate)}</Text>
-        </View>
+        </View></FadeInUp>
 
-        <View style={styles.card}>
+        <FadeInUp index={1}><View style={styles.card}>
           <Row label="Amortização" value={formatBRL(installment.principalAmount)} theme={theme} />
           <Row label="Juros" value={formatBRL(installment.interestAmount)} theme={theme} />
           <Row label="Saldo devedor após" value={formatBRL(installment.remainingBalance)} theme={theme} />
-        </View>
+        </View></FadeInUp>
 
         {!readOnly && (
-          <TouchableOpacity style={styles.editRowBtn} onPress={() => setShowEditSheet(true)} accessibilityLabel="Editar parcela">
+          <TouchableOpacity activeOpacity={0.75} style={styles.editRowBtn} onPress={() => setShowEditSheet(true)} accessibilityLabel="Editar parcela">
             <Ionicons name="pencil" size={16} color={theme.text} />
             <Text style={styles.editRowBtnText}>Editar parcela</Text>
           </TouchableOpacity>
         )}
 
         {!payment && !readOnly && (
-          <TouchableOpacity style={styles.payBtn} onPress={openPayDialog}>
+          <TouchableOpacity activeOpacity={0.75} style={styles.payBtn} onPress={openPayDialog}>
             <Ionicons name="checkmark-circle-outline" size={20} color={theme.onPrimary} />
             <Text style={styles.payBtnText}>Marcar como paga</Text>
           </TouchableOpacity>
         )}
 
         {payment && (
-          <View style={styles.card}>
+          <FadeInUp index={2}><View style={styles.card}>
             <Text style={styles.cardTitle}>Pagamento</Text>
             <Row label="Pago em" value={formatDate(payment.paidDate)} theme={theme} />
             <Row label="Valor pago" value={formatBRL(payment.paidAmount)} theme={theme} color="#30D158" />
@@ -190,7 +192,7 @@ export const InstallmentDetailScreen: React.FC = () => {
             <Text style={[styles.cardTitle, { marginTop: 12 }]}>Recibos</Text>
             <View style={styles.receiptGrid}>
               {payment.receiptPaths.map(p => (
-                <TouchableOpacity key={p} onPress={() => receiptUrls[p] && setFullscreenUrl(receiptUrls[p])} onLongPress={() => !readOnly ? removeReceipt(p) : null}>
+                <TouchableOpacity activeOpacity={0.75} key={p} onPress={() => receiptUrls[p] && setFullscreenUrl(receiptUrls[p])} onLongPress={() => !readOnly ? removeReceipt(p) : null}>
                   {receiptUrls[p] ? (
                     <Image source={{ uri: receiptUrls[p] }} style={styles.receiptThumb} />
                   ) : (
@@ -201,7 +203,7 @@ export const InstallmentDetailScreen: React.FC = () => {
                 </TouchableOpacity>
               ))}
               {!readOnly && (
-                <TouchableOpacity style={[styles.receiptThumb, styles.addReceipt]} onPress={addReceipt} disabled={uploadingReceipt}>
+                <TouchableOpacity activeOpacity={0.75} style={[styles.receiptThumb, styles.addReceipt]} onPress={addReceipt} disabled={uploadingReceipt}>
                   {uploadingReceipt
                     ? <ActivityIndicator size="small" color={theme.text} />
                     : <Ionicons name="add" size={24} color={theme.text} />}
@@ -211,11 +213,11 @@ export const InstallmentDetailScreen: React.FC = () => {
             <Text style={styles.receiptHint}>Toque para ampliar{!readOnly && ', segure para remover'}</Text>
 
             {!readOnly && (
-              <TouchableOpacity style={styles.undoBtn} onPress={undoPayment}>
+              <TouchableOpacity activeOpacity={0.75} style={styles.undoBtn} onPress={undoPayment}>
                 <Text style={styles.undoBtnText}>Desfazer pagamento</Text>
               </TouchableOpacity>
             )}
-          </View>
+          </View></FadeInUp>
         )}
       </ScrollView>
 
@@ -251,10 +253,10 @@ export const InstallmentDetailScreen: React.FC = () => {
               placeholderTextColor={theme.textSecondary}
             />
             <View style={styles.payModalBtns}>
-              <TouchableOpacity style={styles.payModalCancel} onPress={() => setShowPayDialog(false)}>
+              <TouchableOpacity activeOpacity={0.75} style={styles.payModalCancel} onPress={() => setShowPayDialog(false)}>
                 <Text style={styles.payModalCancelText}>Cancelar</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={[styles.payModalConfirm, paying && { opacity: 0.6 }]} onPress={confirmPay} disabled={paying}>
+              <TouchableOpacity activeOpacity={0.75} style={[styles.payModalConfirm, paying && { opacity: 0.6 }]} onPress={confirmPay} disabled={paying}>
                 {paying ? <ActivityIndicator size="small" color={theme.onPrimary} /> : <Text style={styles.payModalConfirmText}>Confirmar</Text>}
               </TouchableOpacity>
             </View>
@@ -271,7 +273,7 @@ export const InstallmentDetailScreen: React.FC = () => {
 
       <Modal visible={!!fullscreenUrl} transparent animationType="fade" onRequestClose={() => setFullscreenUrl(null)}>
         <View style={styles.fullscreenOverlay}>
-          <TouchableOpacity style={styles.fullscreenClose} onPress={() => setFullscreenUrl(null)}>
+          <TouchableOpacity activeOpacity={0.75} style={styles.fullscreenClose} onPress={() => setFullscreenUrl(null)}>
             <Ionicons name="close" size={28} color="#FFF" />
           </TouchableOpacity>
           {fullscreenUrl && <Image source={{ uri: fullscreenUrl }} style={styles.fullscreenImage} resizeMode="contain" />}

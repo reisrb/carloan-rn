@@ -5,6 +5,7 @@ import { useTheme, Theme } from '../theme';
 import { Financing, hasFinancing } from '../types';
 import { imageService } from '../services/imageService';
 import { PressableScale, StatusPill } from './ui';
+import { AnimatedProgress, CountUpText } from './animations';
 
 interface Props {
   car: Financing;
@@ -52,7 +53,7 @@ export const CarCard: React.FC<Props> = ({ car, paidCount, onPress, ownerUsernam
       <View style={styles.sep} />
       <Text style={styles.kmLabel}>Quilometragem atual</Text>
       <View style={styles.kmRow}>
-        <Text style={styles.kmValue}>{car.currentKm.toLocaleString('pt-BR')} km</Text>
+        <CountUpText style={styles.kmValue} value={car.currentKm} format={n => `${Math.round(n).toLocaleString('pt-BR')} km`} />
         {ownerUsername ? (
           <StatusPill label={`@${ownerUsername}`} tone="neutral" icon="person" />
         ) : financed ? (
@@ -61,7 +62,7 @@ export const CarCard: React.FC<Props> = ({ car, paidCount, onPress, ownerUsernam
       </View>
       {financed && (
         <View style={styles.progressBar}>
-          <View style={[styles.progressFill, { width: `${Math.min(100, progress * 100)}%` }]} />
+          <AnimatedProgress progress={Math.min(1, progress)} style={styles.progressFill} />
         </View>
       )}
     </PressableScale>

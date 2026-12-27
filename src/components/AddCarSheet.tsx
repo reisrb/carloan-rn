@@ -3,7 +3,7 @@ import {
   View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity,
   ActivityIndicator, Image, KeyboardAvoidingView, Platform,
 } from 'react-native';
-import { SheetModal } from './ui';
+import { PressableScale, SheetModal } from './ui';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { useTheme, Theme } from '../theme';
@@ -95,7 +95,7 @@ export const AddCarSheet: React.FC<Props> = ({ visible, onClose, onCreated }) =>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1, backgroundColor: theme.bg }}>
         <View style={styles.header}>
           <Text style={styles.headerTitle}>Novo carro</Text>
-          <TouchableOpacity onPress={() => { reset(); onClose(); }}>
+          <TouchableOpacity activeOpacity={0.75} onPress={() => { reset(); onClose(); }}>
             <Ionicons name="close" size={24} color={theme.textSecondary} />
           </TouchableOpacity>
         </View>
@@ -156,9 +156,9 @@ export const AddCarSheet: React.FC<Props> = ({ visible, onClose, onCreated }) =>
             </View>
           </View>
 
-          <TouchableOpacity style={[styles.saveBtn, saving && { opacity: 0.6 }]} onPress={save} disabled={saving}>
+          <PressableScale style={[styles.saveBtn, saving ? { opacity: 0.6 } : {}]} onPress={save} disabled={saving}>
             {saving ? <ActivityIndicator color={theme.onPrimary} /> : <Text style={styles.saveBtnText}>Adicionar carro</Text>}
-          </TouchableOpacity>
+          </PressableScale>
         </ScrollView>
       </KeyboardAvoidingView>
     </SheetModal>

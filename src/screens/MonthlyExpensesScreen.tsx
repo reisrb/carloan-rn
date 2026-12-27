@@ -1,10 +1,11 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme, Theme, formatBRL } from '../theme';
+import { CountUpText, FadeInUp, SkeletonScreen } from '../components/animations';
 import { useResponsive } from '../hooks/useResponsive';
 import { FixedExpense } from '../types';
 import { fixedExpenseService } from '../services/fixedExpenseService';
@@ -47,7 +48,7 @@ export const MonthlyExpensesScreen: React.FC = () => {
   return (
     <View style={styles.container}>
       <View style={[styles.topBar, { paddingTop: insets.top + 4 }]}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
+        <TouchableOpacity activeOpacity={0.75} onPress={() => navigation.goBack()} style={styles.backBtn}>
           <Ionicons name="chevron-back" size={28} color={theme.text} />
         </TouchableOpacity>
         <Text style={styles.topTitle}>Gastos mensais</Text>
@@ -55,32 +56,32 @@ export const MonthlyExpensesScreen: React.FC = () => {
       </View>
 
       {loading ? (
-        <View style={[styles.center, { flex: 1 }]}><ActivityIndicator size="large" color={theme.text} /></View>
+        <SkeletonScreen />
       ) : (
         <ScrollView contentContainerStyle={[{ paddingTop: 12, paddingBottom: TAB_BAR_BOTTOM_OFFSET + 80 }, contentStyle]}>
           {items.length === 0 ? (
-            <View style={styles.empty}>
+            <FadeInUp index={0}><View style={styles.empty}>
               <Ionicons name="repeat-outline" size={52} color={theme.textTertiary} />
               <Text style={styles.emptyTitle}>Nenhum gasto mensal</Text>
               <Text style={styles.emptySub}>Cadastre seguro, IPVA, estacionamento e outros custos recorrentes.</Text>
-            </View>
+            </View></FadeInUp>
           ) : (
             <>
-              {items.map(e => (
-                <View key={e.id} style={styles.row}>
+              {items.map((e, idx) => (
+                <FadeInUp key={e.id} index={idx}><View style={styles.row}>
                   <View style={styles.bullet} />
                   <Text style={styles.rowName}>{e.name}</Text>
                   <Text style={styles.rowValue}>{formatBRL(e.value)}</Text>
                   {!readOnly && (
-                    <TouchableOpacity onPress={() => remove(e)} style={styles.removeBtn}>
+                    <TouchableOpacity activeOpacity={0.75} onPress={() => remove(e)} style={styles.removeBtn}>
                       <Ionicons name="close-circle" size={18} color={theme.textSecondary} />
                     </TouchableOpacity>
                   )}
-                </View>
+                </View></FadeInUp>
               ))}
               <View style={styles.totalRow}>
                 <Text style={styles.totalLabel}>Total mensal fixo</Text>
-                <Text style={styles.totalValue}>{formatBRL(total)}</Text>
+                <CountUpText style={styles.totalValue} value={total} format={formatBRL} />
               </View>
             </>
           )}
@@ -88,7 +89,7 @@ export const MonthlyExpensesScreen: React.FC = () => {
       )}
 
       {!readOnly && (
-        <TouchableOpacity style={[styles.fab, { bottom: TAB_BAR_BOTTOM_OFFSET + 16 }]} onPress={() => setShowSheet(true)} activeOpacity={0.85}>
+        <TouchableOpacity activeOpacity={0.75} style={[styles.fab, { bottom: TAB_BAR_BOTTOM_OFFSET + 16 }]} onPress={() => setShowSheet(true)} activeOpacity={0.85}>
           <Ionicons name="add" size={30} color={theme.onPrimary} />
         </TouchableOpacity>
       )}

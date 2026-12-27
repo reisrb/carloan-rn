@@ -3,7 +3,7 @@ import {
   View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity,
   ActivityIndicator, KeyboardAvoidingView, Platform,
 } from 'react-native';
-import { SheetModal } from './ui';
+import { PressableScale, SheetModal } from './ui';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme, Theme, formatBRL } from '../theme';
 import { useResponsive } from '../hooks/useResponsive';
@@ -88,7 +88,7 @@ export const AddFinancingSheet: React.FC<Props> = ({ visible, financingId, onClo
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1, backgroundColor: theme.bg }}>
         <View style={styles.header}>
           <Text style={styles.headerTitle}>Adicionar financiamento</Text>
-          <TouchableOpacity onPress={() => { reset(); onClose(); }}>
+          <TouchableOpacity activeOpacity={0.75} onPress={() => { reset(); onClose(); }}>
             <Ionicons name="close" size={24} color={theme.textSecondary} />
           </TouchableOpacity>
         </View>
@@ -118,11 +118,11 @@ export const AddFinancingSheet: React.FC<Props> = ({ visible, financingId, onClo
             <View style={styles.fieldRow}>
               <Text style={styles.fieldLabel}>Parcelas já pagas</Text>
               <View style={styles.stepper}>
-                <TouchableOpacity style={styles.stepBtn} onPress={() => setAlreadyPaid(v => Math.max(0, v - 1))}>
+                <TouchableOpacity activeOpacity={0.75} style={styles.stepBtn} onPress={() => setAlreadyPaid(v => Math.max(0, v - 1))}>
                   <Ionicons name="remove" size={18} color={theme.text} />
                 </TouchableOpacity>
                 <Text style={styles.stepValue}>{alreadyPaid}</Text>
-                <TouchableOpacity style={styles.stepBtn} onPress={() => setAlreadyPaid(v => Math.min(total || 999, v + 1))}>
+                <TouchableOpacity activeOpacity={0.75} style={styles.stepBtn} onPress={() => setAlreadyPaid(v => Math.min(total || 999, v + 1))}>
                   <Ionicons name="add" size={18} color={theme.text} />
                 </TouchableOpacity>
               </View>
@@ -142,7 +142,7 @@ export const AddFinancingSheet: React.FC<Props> = ({ visible, financingId, onClo
             </View>
           )}
 
-          <TouchableOpacity style={styles.advancedToggle} onPress={() => setShowAdvanced(v => !v)}>
+          <TouchableOpacity activeOpacity={0.75} style={styles.advancedToggle} onPress={() => setShowAdvanced(v => !v)}>
             <Text style={styles.advancedText}>Avançado (entrada e juros)</Text>
             <Ionicons name={showAdvanced ? 'chevron-up' : 'chevron-down'} size={16} color={theme.text} />
           </TouchableOpacity>
@@ -161,9 +161,9 @@ export const AddFinancingSheet: React.FC<Props> = ({ visible, financingId, onClo
             </View>
           )}
 
-          <TouchableOpacity style={[styles.saveBtn, saving && { opacity: 0.6 }]} onPress={save} disabled={saving}>
+          <PressableScale style={[styles.saveBtn, saving ? { opacity: 0.6 } : {}]} onPress={save} disabled={saving}>
             {saving ? <ActivityIndicator color={theme.onPrimary} /> : <Text style={styles.saveBtnText}>Salvar financiamento</Text>}
-          </TouchableOpacity>
+          </PressableScale>
         </ScrollView>
       </KeyboardAvoidingView>
     </SheetModal>
