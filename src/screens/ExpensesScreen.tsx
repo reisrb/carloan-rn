@@ -244,7 +244,7 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   chartBar: { width: 14, borderRadius: 7, backgroundColor: theme.primary },
   chartLabel: { fontSize: 11, color: theme.textSecondary, fontWeight: '600' },
   splitRow: { flexDirection: 'row', gap: 10, marginTop: 12 },
-  splitBox: { flex: 1, backgroundColor: '#2C2C2E', borderRadius: 24, padding: 14, gap: 4 },
+  splitBox: { flex: 1, backgroundColor: theme.cardElevated, borderRadius: 24, padding: 14, gap: 4 },
   splitLabel: { fontSize: 13, color: theme.textSecondary, fontWeight: '600' },
   splitValue: { fontSize: 17, fontWeight: '800', color: theme.text },
   hero: { alignItems: 'center', gap: 4, paddingVertical: 24 },

@@ -89,7 +89,7 @@ export const ProfileScreen: React.FC = () => {
         <FadeInUp index={1}><View style={styles.card}>
           <ActionRow
             icon="color-palette-outline" iconColor={theme.text}
-            title="Visual" subtitle="Tema escuro, monocromático"
+            title="Visual" subtitle="Segue o tema do celular"
             onPress={() => setShowAppearance(true)}
           />
         </View></FadeInUp>

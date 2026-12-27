@@ -21,7 +21,7 @@ const kmMask = (t: string): string => {
   return d.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 };
 
-/** Light iOS-style sheet to update the odometer: one direct numeric field. */
+/** iOS-style sheet to update the odometer: one direct numeric field. */
 export const UpdateKmSheet: React.FC<Props> = ({ visible, financingId, currentKm, onClose, onSaved }) => {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
@@ -62,30 +62,30 @@ export const UpdateKmSheet: React.FC<Props> = ({ visible, financingId, currentKm
               onChangeText={t => setKmText(kmMask(t))}
               keyboardType="numeric"
               placeholder="0"
-              placeholderTextColor="#AEAEB2"
+              placeholderTextColor={theme.textTertiary}
               selectTextOnFocus
             />
             <Text style={styles.unit}>km</Text>
           </View>
           <PressableScale onPress={save} disabled={saving} style={[styles.saveBtn, saving ? { opacity: 0.6 } : {}]}>
-            {saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.saveText}>Salvar nova leitura</Text>}
+            {saving ? <ActivityIndicator color={theme.onPrimary} /> : <Text style={styles.saveText}>Salvar nova leitura</Text>}
           </PressableScale>
         </View>
     </SheetModal>
   );
 };
 
-const makeStyles = (_theme: Theme) => StyleSheet.create({
-  sheet: { backgroundColor: '#FFFFFF', borderRadius: 28, padding: 20, paddingTop: 10, gap: 8 },
-  handle: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: '#D8D8DE', marginBottom: 8 },
-  title: { fontSize: 19, fontWeight: '800', color: '#111111' },
-  sub: { fontSize: 13, color: '#6B6B72', marginBottom: 6 },
+const makeStyles = (theme: Theme) => StyleSheet.create({
+  sheet: { backgroundColor: theme.card, borderRadius: 28, padding: 20, paddingTop: 10, gap: 8 },
+  handle: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: theme.cardElevated, marginBottom: 8 },
+  title: { fontSize: 19, fontWeight: '800', color: theme.text },
+  sub: { fontSize: 13, color: theme.textSecondary, marginBottom: 6 },
   inputWrap: {
-    flexDirection: 'row', alignItems: 'center', backgroundColor: '#F2F2F7',
+    flexDirection: 'row', alignItems: 'center', backgroundColor: theme.cardElevated,
     borderRadius: 14, paddingHorizontal: 14,
   },
-  input: { flex: 1, fontSize: 19, fontWeight: '800', color: '#111111', paddingVertical: 13 },
-  unit: { fontSize: 13, color: '#8E8E93', fontWeight: '600' },
-  saveBtn: { backgroundColor: '#000000', borderRadius: 999, paddingVertical: 16, alignItems: 'center', marginTop: 8 },
-  saveText: { fontSize: 16, fontWeight: '800', color: '#FFFFFF' },
+  input: { flex: 1, fontSize: 19, fontWeight: '800', color: theme.text, paddingVertical: 13 },
+  unit: { fontSize: 13, color: theme.textSecondary, fontWeight: '600' },
+  saveBtn: { backgroundColor: theme.primary, borderRadius: 999, paddingVertical: 16, alignItems: 'center', marginTop: 8 },
+  saveText: { fontSize: 16, fontWeight: '800', color: theme.onPrimary },
 });

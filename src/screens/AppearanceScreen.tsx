@@ -7,7 +7,8 @@ import { useResponsive } from '../hooks/useResponsive';
 import { TAB_BAR_BOTTOM_OFFSET } from '../navigation';
 
 /**
- * One fixed visual identity — dark, monochrome, fluid iOS-like.
+ * One visual identity — monochrome, fluid iOS-like — following the
+ * phone's appearance (dark phone, dark app; light phone, light app).
  * Accent-color and background pickers were removed: they mixed the
  * old look into every screen.
  */
@@ -21,12 +22,13 @@ export const AppearanceScreen: React.FC = () => {
       <FadeInUp index={0}><Text style={styles.largeTitle}>Visual</Text></FadeInUp>
       <FadeInUp index={1}><View style={styles.card}>
         <View style={styles.iconCircle}>
-          <Ionicons name="moon" size={22} color={theme.onPrimary} />
+          <Ionicons name={theme.dark ? 'moon' : 'sunny'} size={22} color={theme.onPrimary} />
         </View>
-        <Text style={styles.cardTitle}>Tema escuro fixo</Text>
+        <Text style={styles.cardTitle}>Segue o tema do celular</Text>
         <Text style={styles.cardText}>
-          O CarLoan usa um único visual: fundo preto, cards cinza-escuros e ações em branco e preto,
-          com animações fluidas estilo iOS. Não há mais cor de destaque nem fundo personalizável.
+          O CarLoan acompanha a aparência do aparelho: no tema escuro, fundo preto e cards
+          cinza-escuros; no claro, fundo cinza-claro e cards brancos — sempre monocromático,
+          com animações fluidas estilo iOS. Não há cor de destaque nem fundo personalizável.
         </Text>
         <View style={styles.previewBtn}>
           <Text style={styles.previewBtnText}>Botão primário</Text>

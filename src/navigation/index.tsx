@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, Animated, Platform, Pressable } from 'react-native';
-import { NavigationContainer, DarkTheme, useFocusEffect, useNavigation, useRoute, RouteProp } from '@react-navigation/native';
+import { NavigationContainer, DarkTheme, DefaultTheme, useFocusEffect, useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { createBottomTabNavigator, BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator, NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
@@ -294,9 +294,25 @@ const CarHubScreen: React.FC = () => {
 };
 
 export const AppNavigator = () => {
-  const statusBarStyle = 'light' as const;
+  const theme = useTheme();
+  const statusBarStyle = theme.dark ? 'light' as const : 'dark' as const;
+  const navTheme = useMemo(() => {
+    const base = theme.dark ? DarkTheme : DefaultTheme;
+    return {
+      ...base,
+      colors: {
+        ...base.colors,
+        primary: theme.primary,
+        background: theme.bg,
+        card: theme.card,
+        text: theme.text,
+        border: theme.border,
+        notification: theme.danger,
+      },
+    };
+  }, [theme]);
   return (
-    <NavigationContainer theme={DarkTheme}>
+    <NavigationContainer theme={navTheme}>
       <Stack.Navigator screenOptions={{ headerShown: false, statusBarStyle, animation: 'slide_from_right', animationDuration: 300, gestureEnabled: true, fullScreenGestureEnabled: true }}>
         <Stack.Screen name="Home" component={HomeTabs} />
         <Stack.Screen name="CarHub" component={CarHubScreen} />
@@ -331,7 +347,7 @@ const makeTabStyles = (theme: Theme) => StyleSheet.create({
   tabPill: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, borderRadius: 999, paddingHorizontal: 2 },
   tabPillSliding: {
     position: 'absolute', top: 6, bottom: 6, left: 4, borderRadius: 999,
-    backgroundColor: '#2C2C2E',
+    backgroundColor: theme.cardElevated,
   },
   label: { fontSize: 11, fontWeight: '700' },
 });

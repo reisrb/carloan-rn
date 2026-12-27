@@ -49,7 +49,7 @@ function Inner() {
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: theme.bg }}>
       <SafeAreaProvider>
-        <StatusBar style="light" />
+        <StatusBar style={theme.dark ? 'light' : 'dark'} />
         {session ? <AppNavigator /> : <AuthScreen />}
         <InstallBanner />
       </SafeAreaProvider>

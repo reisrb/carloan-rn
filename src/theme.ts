@@ -1,43 +1,19 @@
-export { useThemedColors as useTheme } from './contexts/ThemeContext';
+export { useThemedColors as useTheme, darkColors, lightColors } from './contexts/ThemeContext';
+export type { Theme } from './contexts/ThemeContext';
+
+import { darkColors, Theme } from './contexts/ThemeContext';
 
 /**
- * Single visual system (Meu Carro em Dia-inspired): fixed dark,
- * black background, #1C1C1E cards, monochrome white/black actions.
- * Semantic colors exist only for status (vencida/em breve/em dia).
- * No customizable accent, no light/old theme, no card shadows.
+ * Single visual system (Meu Carro em Dia-inspired), following the phone's
+ * appearance: dark -> black background, #1C1C1E cards, white actions;
+ * light -> #F2F2F7 background, white cards, black actions. Semantic
+ * colors exist only for status (vencida/em breve/em dia). No
+ * customizable accent, no card shadows. Prefer the useTheme() hook so
+ * the palette tracks the system scheme; the static exports below are
+ * the dark palette, kept only for non-hook compatibility.
  */
-export const colors = {
-  dark: true,
-  bg: '#000000',
-  card: '#1C1C1E',
-  cardElevated: '#2C2C2E',
-  material: 'rgba(28,28,30,0.72)',
-  primary: '#FFFFFF',
-  onPrimary: '#000000',
-  text: '#FFFFFF',
-  textSecondary: '#8E8E93',
-  textTertiary: '#636366',
-  border: 'rgba(255,255,255,0.09)',
-  separator: 'rgba(255,255,255,0.06)',
-  // Compatibility aliases only — monochrome, never a colored accent.
-  accent: '#FFFFFF',
-  accentDark: '#FFFFFF',
-  accentSubtle: 'rgba(255,255,255,0.08)',
-  accentBorder: 'rgba(255,255,255,0.18)',
-  spend: '#FF3B30',
-  danger: '#FF3B30',
-  warning: '#FF9F0A',
-  success: '#30D158',
-  orange: '#FF9F0A',
-  shadow: { shadowColor: '#000000', shadowOffset: { width: 0, height: 0 }, shadowOpacity: 0, shadowRadius: 0, elevation: 0 },
-  shadowMd: { shadowColor: '#000000', shadowOffset: { width: 0, height: 0 }, shadowOpacity: 0, shadowRadius: 0, elevation: 0 },
-  shadowLg: { shadowColor: '#000000', shadowOffset: { width: 0, height: 0 }, shadowOpacity: 0, shadowRadius: 0, elevation: 0 },
-};
-
-export type Theme = typeof colors;
-
-// Static fallback (used in CurrencyInput and other non-hook contexts)
-export const theme: Theme = colors;
+export const colors = darkColors;
+export const theme: Theme = darkColors;
 
 export const formatBRL = (value: number): string =>
   value.toLocaleString('pt-BR', {

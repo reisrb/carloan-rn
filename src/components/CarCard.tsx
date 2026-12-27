@@ -76,7 +76,7 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   },
   headRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   photo: { width: 52, height: 52, borderRadius: 24 },
-  photoPlaceholder: { backgroundColor: '#2C2C2E', alignItems: 'center', justifyContent: 'center' },
+  photoPlaceholder: { backgroundColor: theme.cardElevated, alignItems: 'center', justifyContent: 'center' },
   name: { fontSize: 19, fontWeight: '800', color: theme.text },
   subtitle: { fontSize: 14, color: theme.textSecondary },
   sep: { height: StyleSheet.hairlineWidth, backgroundColor: theme.separator, marginVertical: 4 },
