@@ -189,7 +189,7 @@ export const AddMaintenanceSheet: React.FC<Props> = ({ visible, financingId, cur
 
   return (
     <SheetModal visible={visible} onClose={onClose}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1, backgroundColor: theme.bg }}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : Platform.OS === 'android' ? 'height' : undefined} style={{ flex: 1, backgroundColor: theme.bg }}>
         <View style={styles.header}>
           <Text style={styles.headerTitle}>{existing ? 'Editar manutenção' : 'Nova manutenção'}</Text>
           <TouchableOpacity activeOpacity={0.75} onPress={onClose}>

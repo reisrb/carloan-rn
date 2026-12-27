@@ -13,7 +13,6 @@ import { CurrencyInput } from './CurrencyInput';
 import { formatDate, parseDate } from '../utils/date';
 import { showAlert, showConfirm } from '../utils/dialogs';
 import { PressableScale, StatusPill, SheetModal } from './ui';
-import { FadeInUp } from './animations';
 
 interface Props {
   visible: boolean;
@@ -179,7 +178,7 @@ export const AddFuelSheet: React.FC<Props> = ({
 
   return (
     <SheetModal visible={visible} onClose={onClose}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1, backgroundColor: theme.bg }}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : Platform.OS === 'android' ? 'height' : undefined} style={{ flex: 1, backgroundColor: theme.bg }}>
         <View style={styles.handle} />
         <View style={styles.header}>
           <Text style={styles.headerTitle}>{existing ? 'Editar abastecimento' : 'Abastecimento'}</Text>
@@ -267,7 +266,7 @@ export const AddFuelSheet: React.FC<Props> = ({
           </View>
 
           {(liters > 0 || cents > 0) && (
-            <FadeInUp index={0} distance={6}><View style={styles.calcCard}>
+            <View style={styles.calcCard}>
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={styles.calcLabel}>CÁLCULO AUTOMÁTICO{fuelType ? ` · ${fuelType.toUpperCase()}` : ''}</Text>
                 <Text style={styles.calcValue}>{liters > 0 ? `${liters.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} L` : '—'}</Text>
@@ -276,7 +275,7 @@ export const AddFuelSheet: React.FC<Props> = ({
                 </Text>
               </View>
               {fullTank && <StatusPill label="Tanque cheio" tone="success" icon="checkmark" />}
-            </View></FadeInUp>
+            </View>
           )}
 
           <TouchableOpacity activeOpacity={0.75} style={styles.moreRow} onPress={() => setShowMore(v => !v)}>
@@ -284,7 +283,7 @@ export const AddFuelSheet: React.FC<Props> = ({
             <Ionicons name={showMore ? 'chevron-up' : 'chevron-down'} size={18} color={theme.textSecondary} />
           </TouchableOpacity>
           {showMore && (
-            <FadeInUp index={0} distance={6}><View style={styles.card}>
+            <View style={styles.card}>
               <TextInput style={styles.input} value={flag} onChangeText={setFlag} placeholder="Bandeira (ex: Shell)" placeholderTextColor={theme.textTertiary} />
               <View style={styles.chips}>
                 {['Shell', 'Ipiranga', 'Petrobras', 'Ale', 'Vibra', 'Rodoil', 'Gulf'].map(f => (
@@ -299,7 +298,7 @@ export const AddFuelSheet: React.FC<Props> = ({
               </View>
               <View style={styles.sep} />
               <TextInput style={styles.input} value={local} onChangeText={setLocal} placeholder="Local (cidade / bairro)" placeholderTextColor={theme.textTertiary} />
-            </View></FadeInUp>
+            </View>
           )}
 
           <PressableScale onPress={save} disabled={saving} style={[styles.saveBtn, saving ? { opacity: 0.6 } : {}]}>

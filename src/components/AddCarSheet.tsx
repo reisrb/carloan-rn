@@ -92,7 +92,7 @@ export const AddCarSheet: React.FC<Props> = ({ visible, onClose, onCreated }) =>
 
   return (
     <SheetModal visible={visible} onClose={onClose}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1, backgroundColor: theme.bg }}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : Platform.OS === 'android' ? 'height' : undefined} style={{ flex: 1, backgroundColor: theme.bg }}>
         <View style={styles.header}>
           <Text style={styles.headerTitle}>Novo carro</Text>
           <TouchableOpacity activeOpacity={0.75} onPress={() => { reset(); onClose(); }}>

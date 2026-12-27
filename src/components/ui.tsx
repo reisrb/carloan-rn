@@ -25,21 +25,60 @@ export const materialStyle = webBlur;
 
 
 const SHEET_EASING = Easing.bezier(0.32, 0.72, 0, 1); // iOS sheet curve
-const sheetWebStyle = Platform.OS === 'web'
-  ? ({ willChange: 'transform', backfaceVisibility: 'hidden' } as any)
-  : null;
+const SHEET_ENTER_MS = 320;
+const SHEET_EXIT_MS = 260;
+
+/**
+ * While any sheet is mounted, backdrop blur behind it is switched off
+ * (tab bar / top pill / header buttons use backdrop-filter, and Safari
+ * recomputes that blur on every frame the sheet moves over it — the
+ * main cause of the stuttery rise on the iPhone PWA). The sheet covers
+ * those surfaces and the backdrop dims them, so the final look is
+ * unchanged; blur returns as soon as the sheet unmounts. The road
+ * car's idle bob loop also pauses so no JS animation competes with
+ * the rise.
+ */
+let openSheetCount = 0;
+const sheetOpenListeners = new Set<(open: boolean) => void>();
+function setSheetOpen(delta: number) {
+  openSheetCount = Math.max(0, openSheetCount + delta);
+  const open = openSheetCount > 0;
+  sheetOpenListeners.forEach(fn => fn(open));
+  if (Platform.OS !== 'web') return;
+  try {
+    const doc = (globalThis as any).document;
+    if (!doc) return;
+    if (!doc.getElementById('carloan-sheet-perf')) {
+      const style = doc.createElement('style');
+      style.id = 'carloan-sheet-perf';
+      style.textContent =
+        'html.carloan-sheet-open *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}';
+      doc.head.appendChild(style);
+    }
+    doc.documentElement.classList.toggle('carloan-sheet-open', open);
+  } catch { /* best-effort */ }
+}
+function useAnySheetOpen(): boolean {
+  const [open, setOpen] = useState(openSheetCount > 0);
+  useEffect(() => {
+    sheetOpenListeners.add(setOpen);
+    return () => { sheetOpenListeners.delete(setOpen); };
+  }, []);
+  return open;
+}
 
 /**
  * Shared bottom-up sheet/modal for every create/edit form.
  *
- * Why not Modal animationType="slide": on the PWA (react-native-web +
- * Safari) that animates a percentage translateY over a full-screen
- * subtree, which repaints instead of compositing and stutters while
- * rising. Here the entrance is a pixel translateY + backdrop opacity
- * only (transform/opacity, native driver), no layout/height animation
- * and no blur recalculating behind the sheet. The form mounts first
- * and the motion starts two frames later, so prefill renders settle
- * before anything moves instead of janking mid-rise.
+ * On the web/PWA the rise is a CSS transition on transform/opacity:
+ * react-native-web's Animated is JS-driven (useNativeDriver is a no-op
+ * there), so every frame cost a JS tick + style recalc over the whole
+ * form subtree and Safari dropped frames. A CSS transition runs on
+ * the compositor instead. The form mounts off-screen, prefill effects
+ * settle in that first paint, and a single rAF later the transition
+ * starts — no two-frame dead time, no mounting mid-rise. will-change
+ * is dropped once the sheet settles so the layer does not linger.
+ * Native keeps the Animated timing path.
  *
  * variant "page": full-screen sheet (the cadastro forms).
  * variant "bottom": card anchored to the bottom, tap backdrop to close.
@@ -52,42 +91,103 @@ export const SheetModal: React.FC<{
   children: React.ReactNode;
 }> = ({ visible, onClose, variant = 'page', children }) => {
   const { height } = useWindowDimensions();
+  const reduced = useReducedMotion();
   const [mounted, setMounted] = useState(visible);
+  // Web phase machine: 'enter' (off-screen) -> 'open' -> 'exit' -> unmount.
+  const [phase, setPhase] = useState<'enter' | 'open' | 'exit'>(visible ? 'enter' : 'exit');
+  const [settled, setSettled] = useState(false);
   const progress = useRef(new Animated.Value(0)).current;
   const animRef = useRef<Animated.CompositeAnimation | null>(null);
+  const isWeb = Platform.OS === 'web';
 
   useEffect(() => {
-    if (visible) { setMounted(true); return; }
     if (!mounted) return;
+    setSheetOpen(1);
+    return () => setSheetOpen(-1);
+  }, [mounted]);
+
+  useEffect(() => {
+    if (visible) {
+      setSettled(false);
+      setPhase('enter');
+      setMounted(true);
+      return;
+    }
+    if (!mounted) return;
+    if (isWeb) { setPhase('exit'); return; }
     animRef.current?.stop();
     const anim = Animated.timing(progress, {
-      toValue: 0, duration: 280, easing: SHEET_EASING, useNativeDriver: true,
+      toValue: 0, duration: reduced ? 0 : SHEET_EXIT_MS, easing: SHEET_EASING, useNativeDriver: true,
     });
     animRef.current = anim;
     anim.start(({ finished }) => { if (finished) setMounted(false); });
-  }, [visible, mounted, progress]);
+  }, [visible, mounted, progress, isWeb, reduced]);
 
   useEffect(() => {
     if (!mounted || !visible) return;
-    let raf2 = 0;
-    const raf1 = requestAnimationFrame(() => {
-      raf2 = requestAnimationFrame(() => {
-        animRef.current?.stop();
-        const anim = Animated.timing(progress, {
-          toValue: 1, duration: 380, easing: SHEET_EASING, useNativeDriver: true,
-        });
-        animRef.current = anim;
-        anim.start();
-      });
+    if (isWeb) {
+      const raf = requestAnimationFrame(() => setPhase('open'));
+      const done = setTimeout(() => setSettled(true), SHEET_ENTER_MS + 60);
+      return () => { cancelAnimationFrame(raf); clearTimeout(done); };
+    }
+    animRef.current?.stop();
+    const anim = Animated.timing(progress, {
+      toValue: 1, duration: reduced ? 0 : SHEET_ENTER_MS, easing: SHEET_EASING, useNativeDriver: true,
     });
-    return () => { cancelAnimationFrame(raf1); cancelAnimationFrame(raf2); };
-  }, [mounted, visible, progress]);
+    animRef.current = anim;
+    anim.start();
+    return () => anim.stop();
+  }, [mounted, visible, progress, isWeb, reduced]);
+
+  useEffect(() => {
+    if (!isWeb || phase !== 'exit' || visible || !mounted) return;
+    const t = setTimeout(() => setMounted(false), reduced ? 0 : SHEET_EXIT_MS + 30);
+    return () => clearTimeout(t);
+  }, [isWeb, phase, visible, mounted, reduced]);
 
   if (!mounted) return null;
   const travel = variant === 'page' ? height : Math.min(440, height);
+  const backdropTarget = variant === 'page' ? 0.35 : 0.45;
+
+  if (isWeb) {
+    const open = phase === 'open';
+    const duration = reduced ? 0 : phase === 'exit' ? SHEET_EXIT_MS : SHEET_ENTER_MS;
+    const transition = `transform ${duration}ms cubic-bezier(0.32,0.72,0,1)`;
+    return (
+      <Modal visible transparent animationType="none" onRequestClose={onClose}>
+        <View style={stylesSheet.root}>
+          <View
+            pointerEvents="none"
+            style={[StyleSheet.absoluteFill, stylesSheet.backdrop, {
+              opacity: open ? backdropTarget : 0,
+              transition: `opacity ${duration}ms cubic-bezier(0.32,0.72,0,1)`,
+            } as any]}
+          />
+          {variant === 'bottom' && (
+            <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Fechar" />
+          )}
+          <View
+            pointerEvents={variant === 'bottom' ? 'box-none' : 'auto'}
+            style={[
+              variant === 'page' ? StyleSheet.absoluteFill : stylesSheet.bottomWrap,
+              {
+                transform: `translate3d(0, ${open ? 0 : travel}px, 0)`,
+                transition,
+                willChange: settled && open ? 'auto' : 'transform',
+                backfaceVisibility: 'hidden',
+              } as any,
+            ]}
+          >
+            {children}
+          </View>
+        </View>
+      </Modal>
+    );
+  }
+
   const translateY = progress.interpolate({ inputRange: [0, 1], outputRange: [travel, 0] });
   const backdropOpacity = progress.interpolate({
-    inputRange: [0, 1], outputRange: [0, variant === 'page' ? 0.35 : 0.45],
+    inputRange: [0, 1], outputRange: [0, backdropTarget],
   });
   return (
     <Modal visible transparent animationType="none" onRequestClose={onClose}>
@@ -103,7 +203,6 @@ export const SheetModal: React.FC<{
           pointerEvents={variant === 'bottom' ? 'box-none' : 'auto'}
           style={[
             variant === 'page' ? StyleSheet.absoluteFill : stylesSheet.bottomWrap,
-            sheetWebStyle,
             { transform: [{ translateY }] },
           ]}
         >
@@ -257,16 +356,17 @@ export const RoadRail: React.FC<{ height?: number }> = React.memo(({ height: hei
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const [measuredHeight, setMeasuredHeight] = useState(0);
   const reduced = useReducedMotion();
+  const sheetOpen = useAnySheetOpen();
   const bob = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    if (reduced) { bob.setValue(0); return; }
+    if (reduced || sheetOpen) { bob.setValue(0); return; }
     const loop = Animated.loop(Animated.sequence([
       Animated.timing(bob, { toValue: 1, duration: 1400, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
       Animated.timing(bob, { toValue: 0, duration: 1400, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
     ]));
     loop.start();
     return () => loop.stop();
-  }, [reduced, bob]);
+  }, [reduced, sheetOpen, bob]);
   const carShift = bob.interpolate({ inputRange: [0, 1], outputRange: [0, 3] });
   const height = heightProp ?? measuredHeight;
   const usable = Math.max(0, height - ROAD_PADDING * 2 - LANE_TOP);

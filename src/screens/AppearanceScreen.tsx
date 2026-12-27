@@ -2,7 +2,6 @@ import React, { useMemo } from 'react';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme, Theme } from '../theme';
-import { FadeInUp } from '../components/animations';
 import { useResponsive } from '../hooks/useResponsive';
 import { TAB_BAR_BOTTOM_OFFSET } from '../navigation';
 
@@ -19,8 +18,8 @@ export const AppearanceScreen: React.FC = () => {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={[{ paddingBottom: TAB_BAR_BOTTOM_OFFSET + 20 }, contentStyle]}>
-      <FadeInUp index={0}><Text style={styles.largeTitle}>Visual</Text></FadeInUp>
-      <FadeInUp index={1}><View style={styles.card}>
+      <Text style={styles.largeTitle}>Visual</Text>
+      <View style={styles.card}>
         <View style={styles.iconCircle}>
           <Ionicons name={theme.dark ? 'moon' : 'sunny'} size={22} color={theme.onPrimary} />
         </View>
@@ -33,7 +32,7 @@ export const AppearanceScreen: React.FC = () => {
         <View style={styles.previewBtn}>
           <Text style={styles.previewBtnText}>Botão primário</Text>
         </View>
-      </View></FadeInUp>
+      </View>
     </ScrollView>
   );
 };
