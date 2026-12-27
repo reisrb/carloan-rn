@@ -1,11 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  View, Text, StyleSheet, Modal, TextInput, TouchableOpacity, ActivityIndicator, Animated,
+  View, Text, StyleSheet, TextInput, ActivityIndicator,
 } from 'react-native';
 import { useTheme, Theme } from '../theme';
 import { financingService } from '../services/financingService';
 import { showAlert } from '../utils/dialogs';
-import { haptic, PressableScale } from './ui';
+import { haptic, PressableScale, SheetModal } from './ui';
 
 interface Props {
   visible: boolean;
@@ -27,14 +27,11 @@ export const UpdateKmSheet: React.FC<Props> = ({ visible, financingId, currentKm
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const [kmText, setKmText] = useState('');
   const [saving, setSaving] = useState(false);
-  const slide = React.useRef(new Animated.Value(60)).current;
 
   useEffect(() => {
     if (!visible) return;
     setKmText(kmMask(String(Math.round(currentKm))));
-    slide.setValue(60);
-    Animated.spring(slide, { toValue: 0, useNativeDriver: true, speed: 18, bounciness: 4 }).start();
-  }, [visible, currentKm, slide]);
+  }, [visible, currentKm]);
 
   const km = kmText ? parseInt(kmText.replace(/\D/g, ''), 10) : null;
 
@@ -53,10 +50,8 @@ export const UpdateKmSheet: React.FC<Props> = ({ visible, financingId, currentKm
   };
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={styles.overlay}>
-        <TouchableOpacity style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Fechar" />
-        <Animated.View style={[styles.sheet, { transform: [{ translateY: slide }] }]}>
+    <SheetModal visible={visible} onClose={onClose} variant="bottom">
+        <View style={styles.sheet}>
           <View style={styles.handle} />
           <Text style={styles.title}>Atualizar quilometragem</Text>
           <Text style={styles.sub}>Atual: {currentKm.toLocaleString('pt-BR')} km</Text>
@@ -75,14 +70,12 @@ export const UpdateKmSheet: React.FC<Props> = ({ visible, financingId, currentKm
           <PressableScale onPress={save} disabled={saving} style={[styles.saveBtn, saving ? { opacity: 0.6 } : {}]}>
             {saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.saveText}>Salvar nova leitura</Text>}
           </PressableScale>
-        </Animated.View>
-      </View>
-    </Modal>
+        </View>
+    </SheetModal>
   );
 };
 
 const makeStyles = (_theme: Theme) => StyleSheet.create({
-  overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end', padding: 12 },
   sheet: { backgroundColor: '#FFFFFF', borderRadius: 28, padding: 20, paddingTop: 10, gap: 8 },
   handle: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: '#D8D8DE', marginBottom: 8 },
   title: { fontSize: 19, fontWeight: '800', color: '#111111' },

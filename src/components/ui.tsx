@@ -1,6 +1,6 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Animated, Platform, Pressable, StyleSheet, Text, Vibration, View, ViewStyle,
+  Animated, Easing, Modal, Platform, Pressable, StyleSheet, Text, useWindowDimensions, Vibration, View, ViewStyle,
 } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTheme, Theme } from '../theme';
@@ -17,10 +17,107 @@ export function haptic() {
 }
 
 const webBlur = Platform.OS === 'web'
-  ? ({ backdropFilter: 'blur(20px) saturate(180%)', WebkitBackdropFilter: 'blur(20px) saturate(180%)' } as any)
+  ? ({ backdropFilter: 'blur(14px) saturate(160%)', WebkitBackdropFilter: 'blur(14px) saturate(160%)' } as any)
   : null;
 
 export const materialStyle = webBlur;
+
+
+const SHEET_EASING = Easing.bezier(0.32, 0.72, 0, 1); // iOS sheet curve
+const sheetWebStyle = Platform.OS === 'web'
+  ? ({ willChange: 'transform', backfaceVisibility: 'hidden' } as any)
+  : null;
+
+/**
+ * Shared bottom-up sheet/modal for every create/edit form.
+ *
+ * Why not Modal animationType="slide": on the PWA (react-native-web +
+ * Safari) that animates a percentage translateY over a full-screen
+ * subtree, which repaints instead of compositing and stutters while
+ * rising. Here the entrance is a pixel translateY + backdrop opacity
+ * only (transform/opacity, native driver), no layout/height animation
+ * and no blur recalculating behind the sheet. The form mounts first
+ * and the motion starts two frames later, so prefill renders settle
+ * before anything moves instead of janking mid-rise.
+ *
+ * variant "page": full-screen sheet (the cadastro forms).
+ * variant "bottom": card anchored to the bottom, tap backdrop to close.
+ * Closing animates back down before unmounting.
+ */
+export const SheetModal: React.FC<{
+  visible: boolean;
+  onClose: () => void;
+  variant?: 'page' | 'bottom';
+  children: React.ReactNode;
+}> = ({ visible, onClose, variant = 'page', children }) => {
+  const { height } = useWindowDimensions();
+  const [mounted, setMounted] = useState(visible);
+  const progress = useRef(new Animated.Value(0)).current;
+  const animRef = useRef<Animated.CompositeAnimation | null>(null);
+
+  useEffect(() => {
+    if (visible) { setMounted(true); return; }
+    if (!mounted) return;
+    animRef.current?.stop();
+    const anim = Animated.timing(progress, {
+      toValue: 0, duration: 280, easing: SHEET_EASING, useNativeDriver: true,
+    });
+    animRef.current = anim;
+    anim.start(({ finished }) => { if (finished) setMounted(false); });
+  }, [visible, mounted, progress]);
+
+  useEffect(() => {
+    if (!mounted || !visible) return;
+    let raf2 = 0;
+    const raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => {
+        animRef.current?.stop();
+        const anim = Animated.timing(progress, {
+          toValue: 1, duration: 380, easing: SHEET_EASING, useNativeDriver: true,
+        });
+        animRef.current = anim;
+        anim.start();
+      });
+    });
+    return () => { cancelAnimationFrame(raf1); cancelAnimationFrame(raf2); };
+  }, [mounted, visible, progress]);
+
+  if (!mounted) return null;
+  const travel = variant === 'page' ? height : Math.min(440, height);
+  const translateY = progress.interpolate({ inputRange: [0, 1], outputRange: [travel, 0] });
+  const backdropOpacity = progress.interpolate({
+    inputRange: [0, 1], outputRange: [0, variant === 'page' ? 0.35 : 0.45],
+  });
+  return (
+    <Modal visible transparent animationType="none" onRequestClose={onClose}>
+      <View style={stylesSheet.root}>
+        <Animated.View
+          pointerEvents="none"
+          style={[StyleSheet.absoluteFill, stylesSheet.backdrop, { opacity: backdropOpacity }]}
+        />
+        {variant === 'bottom' && (
+          <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Fechar" />
+        )}
+        <Animated.View
+          pointerEvents={variant === 'bottom' ? 'box-none' : 'auto'}
+          style={[
+            variant === 'page' ? StyleSheet.absoluteFill : stylesSheet.bottomWrap,
+            sheetWebStyle,
+            { transform: [{ translateY }] },
+          ]}
+        >
+          {children}
+        </Animated.View>
+      </View>
+    </Modal>
+  );
+};
+
+const stylesSheet = StyleSheet.create({
+  root: { flex: 1 },
+  backdrop: { backgroundColor: '#000000' },
+  bottomWrap: { flex: 1, justifyContent: 'flex-end', padding: 12 },
+});
 
 /** Pressable with a springy iOS scale micro-interaction. */
 export const PressableScale: React.FC<{
@@ -127,7 +224,7 @@ const MAX_DASHES = 400;
  * dashes are generated from that measured height, so the lane markings
  * run from the top to the last item however long the list gets.
  */
-export const RoadRail: React.FC<{ height?: number }> = ({ height: heightProp }) => {
+export const RoadRail: React.FC<{ height?: number }> = React.memo(({ height: heightProp }) => {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const [measuredHeight, setMeasuredHeight] = useState(0);
@@ -154,7 +251,7 @@ export const RoadRail: React.FC<{ height?: number }> = ({ height: heightProp }) 
       </View>
     </View>
   );
-};
+});
 
 const makeStyles = (theme: Theme) => StyleSheet.create({
   fabWrap: { position: 'absolute', right: 20, zIndex: 20 },

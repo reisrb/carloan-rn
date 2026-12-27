@@ -13,6 +13,7 @@ import { adminService, UserProfile } from '../services/adminService';
 import { TAB_BAR_BOTTOM_OFFSET } from '../navigation';
 import { showTabBar } from '../navigation/tabBarController';
 import { AppearanceScreen } from './AppearanceScreen';
+import { SheetModal } from '../components/ui';
 import { showAlert } from '../utils/dialogs';
 
 export const ProfileScreen: React.FC = () => {
@@ -136,7 +137,7 @@ export const ProfileScreen: React.FC = () => {
         )}
       </ScrollView>
 
-      <Modal visible={showAppearance} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setShowAppearance(false)}>
+      <SheetModal visible={showAppearance} onClose={() => setShowAppearance(false)}>
         <View style={{ flex: 1, backgroundColor: theme.bg }}>
           <View style={[styles.card, { margin: 0, borderRadius: 0, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16, paddingTop: 20, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: theme.border }]}>
             <Text style={{ fontSize: 28, fontWeight: '800', letterSpacing: -0.5, color: theme.text, flex: 1 }}>Visual</Text>
@@ -146,7 +147,7 @@ export const ProfileScreen: React.FC = () => {
           </View>
           <AppearanceScreen />
         </View>
-      </Modal>
+      </SheetModal>
 
       <Modal visible={showLogout} transparent animationType="fade" onRequestClose={() => setShowLogout(false)}>
         <View style={styles.modalOverlay}>

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  View, Text, StyleSheet, Modal, ScrollView, TextInput, TouchableOpacity,
+  View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity,
   ActivityIndicator, KeyboardAvoidingView, Platform, Switch,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -12,7 +12,7 @@ import { FuelFillup } from '../types';
 import { CurrencyInput } from './CurrencyInput';
 import { formatDate, parseDate } from '../utils/date';
 import { showAlert, showConfirm } from '../utils/dialogs';
-import { PressableScale, StatusPill } from './ui';
+import { PressableScale, StatusPill, SheetModal } from './ui';
 
 interface Props {
   visible: boolean;
@@ -177,7 +177,7 @@ export const AddFuelSheet: React.FC<Props> = ({
   };
 
   return (
-    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
+    <SheetModal visible={visible} onClose={onClose}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1, backgroundColor: '#F2F2F7' }}>
         <View style={styles.handle} />
         <View style={styles.header}>
@@ -311,7 +311,7 @@ export const AddFuelSheet: React.FC<Props> = ({
           )}
         </ScrollView>
       </KeyboardAvoidingView>
-    </Modal>
+    </SheetModal>
   );
 };
 

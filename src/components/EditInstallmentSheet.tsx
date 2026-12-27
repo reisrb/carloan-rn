@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  View, Text, StyleSheet, Modal, ScrollView, TextInput, TouchableOpacity,
+  View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity,
   ActivityIndicator, KeyboardAvoidingView, Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -11,7 +11,7 @@ import { installmentService } from '../services/installmentService';
 import { CurrencyInput } from './CurrencyInput';
 import { formatDate, parseDate } from '../utils/date';
 import { showAlert } from '../utils/dialogs';
-import { PressableScale } from './ui';
+import { PressableScale, SheetModal } from './ui';
 
 interface Props {
   visible: boolean;
@@ -84,7 +84,7 @@ export const EditInstallmentSheet: React.FC<Props> = ({ visible, installment, on
   };
 
   return (
-    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
+    <SheetModal visible={visible} onClose={onClose}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1, backgroundColor: theme.bg }}>
         <View style={styles.handle} />
         <View style={styles.header}>
@@ -149,7 +149,7 @@ export const EditInstallmentSheet: React.FC<Props> = ({ visible, installment, on
           </PressableScale>
         </ScrollView>
       </KeyboardAvoidingView>
-    </Modal>
+    </SheetModal>
   );
 };
 
