@@ -148,6 +148,17 @@ export const ExpensesScreen: React.FC = () => {
     return buckets;
   })();
   const maxBucket = Math.max(1, ...monthBuckets.map(b => b.total));
+  // Category mini cards: wide 2-column grid (never squeezed 3-4 per row).
+  const periodCategories = [
+    { label: 'Combustível', value: periodFuel },
+    { label: 'Manutenção', value: periodMaint },
+    ...(periodIpva > 0 ? [{ label: 'IPVA', value: periodIpva }] : []),
+    ...(periodLicensing > 0 ? [{ label: 'Licenciamento', value: periodLicensing }] : []),
+  ];
+  const categoryRows: (typeof periodCategories)[] = [];
+  for (let i = 0; i < periodCategories.length; i += 2) {
+    categoryRows.push(periodCategories.slice(i, i + 2));
+  }
 
   const exportPdf = () => {
       const row = (l: string, v: number) => `<div class="row"><span>${l}</span><span class="v">${formatBRL(v)}</span></div>`;
@@ -213,27 +224,20 @@ export const ExpensesScreen: React.FC = () => {
           <View style={styles.sep} />
           <Row label="Lançamentos" value={String(periodCount)} theme={theme} />
           <Row label="Média por mês" value={formatBRL(periodAvg)} theme={theme} />
-          <View style={styles.splitRow}>
-            <View style={styles.splitBox}>
-              <Text style={styles.splitLabel}>● Combustível</Text>
-              <Text style={styles.splitValue}>{formatBRL(periodFuel)}</Text>
-            </View>
-            <View style={styles.splitBox}>
-              <Text style={styles.splitLabel}>● Manutenção</Text>
-              <Text style={styles.splitValue}>{formatBRL(periodMaint)}</Text>
-            </View>
-            {periodIpva > 0 && (
-              <View style={styles.splitBox}>
-                <Text style={styles.splitLabel}>● IPVA</Text>
-                <Text style={styles.splitValue}>{formatBRL(periodIpva)}</Text>
+          <View style={styles.splitGrid}>
+            {categoryRows.map((row, ri) => (
+              <View key={ri} style={styles.splitRow}>
+                {row.map(cat => (
+                  <View key={cat.label} style={styles.splitBox}>
+                    <Text style={styles.splitLabel} numberOfLines={1}>● {cat.label}</Text>
+                    <Text style={styles.splitValue} numberOfLines={1}>{formatBRL(cat.value)}</Text>
+                  </View>
+                ))}
+                {/* Odd last card keeps half-grid width, aligned left.
+                    A single category overall spans the full width. */}
+                {row.length === 1 && periodCategories.length > 1 && <View style={styles.splitSpacer} />}
               </View>
-            )}
-            {periodLicensing > 0 && (
-              <View style={styles.splitBox}>
-                <Text style={styles.splitLabel}>● Licenciamento</Text>
-                <Text style={styles.splitValue}>{formatBRL(periodLicensing)}</Text>
-              </View>
-            )}
+            ))}
           </View>
         </View></FadeInUp>
 
@@ -478,10 +482,12 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   chartCol: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', gap: 6, height: '100%' },
   chartBar: { width: 14, borderRadius: 7, backgroundColor: theme.primary },
   chartLabel: { fontSize: 11, color: theme.textSecondary, fontWeight: '600' },
-  splitRow: { flexDirection: 'row', gap: 10, marginTop: 12 },
-  splitBox: { flex: 1, backgroundColor: theme.cardElevated, borderRadius: 24, padding: 14, gap: 4 },
+  splitGrid: { gap: 10, marginTop: 12 },
+  splitRow: { flexDirection: 'row', gap: 10 },
+  splitBox: { flex: 1, minWidth: 0, backgroundColor: theme.cardElevated, borderRadius: 24, padding: 16, gap: 6 },
+  splitSpacer: { flex: 1 },
   splitLabel: { fontSize: 13, color: theme.textSecondary, fontWeight: '600' },
-  splitValue: { fontSize: 17, fontWeight: '800', color: theme.text },
+  splitValue: { fontSize: 18, fontWeight: '800', letterSpacing: -0.3, color: theme.text },
   hero: { alignItems: 'center', gap: 4, paddingVertical: 24 },
   heroLabel: { fontSize: 12, fontWeight: '800', letterSpacing: 0.6, color: theme.text },
   heroValue: { fontSize: 34, fontWeight: '800', color: theme.text },

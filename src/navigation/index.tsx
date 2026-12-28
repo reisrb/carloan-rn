@@ -85,8 +85,8 @@ const TAB_LABELS: Record<string, string> = {
   Perfil:        'Perfil',
   Infos:         'Início',
   Total:         'Gastos',
-  Financiamento: 'Financ.',
-  Manutencao:    'Manutenções',
+  Financiamento: 'Financiamento',
+  Manutencao:    'Manutenção',
   Acessorios:    'Acessórios',
 };
 
@@ -151,7 +151,73 @@ const TabIcon: React.FC<{
   }, [focused, reduced, scale]);
   return (
     <Animated.View style={{ transform: [{ scale }] }}>
-      <Ionicons name={name} size={21} color={color} />
+      <Ionicons name={name} size={20} color={color} />
+    </Animated.View>
+  );
+};
+
+/**
+ * One tab: only the active tab shows its label, whole and unabbreviated,
+ * inside a content-sized pill (icon + name side by side, small font so
+ * even "Financiamento" fits with breathing room). Inactive tabs show
+ * only the icon, keeping a comfortable touch area. The active slot
+ * expands with a spring while the others give up space.
+ */
+const TabItem: React.FC<{
+  label: string;
+  activeIcon: React.ComponentProps<typeof Ionicons>['name'];
+  inactiveIcon: React.ComponentProps<typeof Ionicons>['name'];
+  focused: boolean;
+  activeFlex: number;
+  theme: Theme;
+  styles: ReturnType<typeof makeTabStyles>;
+  onPress: () => void;
+}> = ({ label, activeIcon, inactiveIcon, focused, activeFlex, theme, styles, onPress }) => {
+  const reduced = useReducedMotion();
+  const flex = React.useRef(new Animated.Value(focused ? activeFlex : 1)).current;
+  const labelOpacity = React.useRef(new Animated.Value(focused ? 1 : 0)).current;
+
+  useEffect(() => {
+    if (reduced) {
+      flex.setValue(focused ? activeFlex : 1);
+      labelOpacity.setValue(focused ? 1 : 0);
+      return;
+    }
+    const anims = [
+      Animated.spring(flex, {
+        toValue: focused ? activeFlex : 1, useNativeDriver: false, speed: 22, bounciness: 4,
+      }),
+      Animated.timing(labelOpacity, {
+        toValue: focused ? 1 : 0, duration: 180, delay: focused ? 70 : 0,
+        easing: IOS_EASING, useNativeDriver: true,
+      }),
+    ];
+    anims.forEach(a => a.start());
+    return () => anims.forEach(a => a.stop());
+  }, [focused, activeFlex, reduced, flex, labelOpacity]);
+
+  const color = focused ? theme.text : theme.textSecondary;
+  return (
+    <Animated.View style={{ flexGrow: flex, flexBasis: 0 }}>
+      <Pressable
+        style={({ pressed }) => [styles.tab, pressed && { transform: [{ scale: 0.94 }] }]}
+        onPress={onPress}
+        accessibilityRole="tab"
+        accessibilityLabel={label}
+        accessibilityState={{ selected: focused }}
+      >
+        <View style={[styles.tabPill, focused && styles.tabPillActive]}>
+          <TabIcon name={focused ? activeIcon : inactiveIcon} color={color} focused={focused} />
+          {focused && (
+            <Animated.Text
+              style={[styles.label, { color, opacity: labelOpacity }]}
+              numberOfLines={1}
+            >
+              {label}
+            </Animated.Text>
+          )}
+        </View>
+      </Pressable>
     </Animated.View>
   );
 };
@@ -161,25 +227,9 @@ const FloatingTabBar: React.FC<BottomTabBarProps> = ({ state, navigation }) => {
   const insets = useSafeAreaInsets();
   const styles = useMemo(() => makeTabStyles(theme), [theme]);
   const [tabVisible, setTabVisible] = useState(true);
-  const reduced = useReducedMotion();
-  const [barWidth, setBarWidth] = useState(0);
-  const pillPosition = React.useRef(new Animated.Value(state.index)).current;
-  const firstPillLayout = React.useRef(true);
-
-  useEffect(() => {
-    if (reduced || firstPillLayout.current) { pillPosition.setValue(state.index); return; }
-    const anim = Animated.spring(pillPosition, {
-      toValue: state.index, useNativeDriver: true, speed: 22, bounciness: 4,
-    });
-    anim.start();
-    return () => anim.stop();
-  }, [state.index, reduced, pillPosition]);
-
-  const tabWidth = barWidth > 0 ? barWidth / state.routes.length : 0;
-  const pillTranslateX = pillPosition.interpolate({
-    inputRange: state.routes.map((_, i) => i),
-    outputRange: state.routes.map((_, i) => i * tabWidth),
-  });
+  // Active slot grows enough for icon + longest label ("Financiamento"
+  // at the small label font) while inactive icons keep >= ~50px touch.
+  const activeFlex = state.routes.length >= 5 ? 2.6 : 1.4;
 
   useEffect(() => {
     const id = tabBarVisible.addListener(({ value }) => setTabVisible(value > 0.05));
@@ -206,44 +256,27 @@ const FloatingTabBar: React.FC<BottomTabBarProps> = ({ state, navigation }) => {
         opacity: tabBarVisible,
       },
       materialStyle,
-    ]} pointerEvents={tabVisible ? 'box-none' : 'none'}
-      onLayout={(e) => {
-        setBarWidth(e.nativeEvent.layout.width);
-        if (firstPillLayout.current) {
-          firstPillLayout.current = false;
-          pillPosition.setValue(state.index);
-        }
-      }}>
-      {barWidth > 0 && (
-        <Animated.View
-          pointerEvents="none"
-          style={[styles.tabPillSliding, {
-            width: tabWidth - 8,
-            transform: [{ translateX: pillTranslateX }],
-          }]}
-        />
-      )}
+    ]} pointerEvents={tabVisible ? 'box-none' : 'none'}>
       {state.routes.map((route, index) => {
         const focused = state.index === index;
         const [activeIcon, inactiveIcon] = TAB_ICONS[route.name] ?? ['ellipse', 'ellipse-outline'];
         const label = TAB_LABELS[route.name] ?? route.name;
-        const color = focused ? theme.text : theme.textSecondary;
-
         return (
-          <Pressable
+          <TabItem
             key={route.key}
-            style={({ pressed }) => [styles.tab, pressed && { transform: [{ scale: 0.94 }] }]}
+            label={label}
+            activeIcon={activeIcon}
+            inactiveIcon={inactiveIcon}
+            focused={focused}
+            activeFlex={activeFlex}
+            theme={theme}
+            styles={styles}
             onPress={() => {
               haptic();
               const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
               if (!focused && !event.defaultPrevented) navigation.navigate(route.name);
             }}
-          >
-            <View style={styles.tabPill}>
-              <TabIcon name={focused ? activeIcon : inactiveIcon} color={color} focused={focused} />
-              <Text style={[styles.label, { color }]} numberOfLines={1}>{label}</Text>
-            </View>
-          </Pressable>
+          />
         );
       })}
     </Animated.View>
@@ -357,13 +390,14 @@ const makeTabStyles = (theme: Theme) => StyleSheet.create({
     elevation: 12,
     overflow: Platform.OS === 'android' ? 'hidden' : 'visible',
   },
-  tab: { flex: 1, alignItems: 'stretch', justifyContent: 'center', paddingHorizontal: 4, paddingVertical: 6 },
-  tabPill: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, borderRadius: 999, paddingHorizontal: 2 },
-  tabPillSliding: {
-    position: 'absolute', top: 6, bottom: 6, left: 4, borderRadius: 999,
-    backgroundColor: theme.cardElevated,
+  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2, paddingVertical: 6 },
+  tabPill: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
+    borderRadius: 999, paddingHorizontal: 13, paddingVertical: 10,
+    maxWidth: '100%', overflow: 'hidden',
   },
-  label: { fontSize: 11, fontWeight: '700' },
+  tabPillActive: { backgroundColor: theme.cardElevated },
+  label: { fontSize: 10.5, fontWeight: '700', letterSpacing: -0.1 },
 });
 
 const makeHeaderStyles = (theme: Theme) => StyleSheet.create({
