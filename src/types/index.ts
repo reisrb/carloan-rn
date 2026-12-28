@@ -29,14 +29,14 @@ export interface Financing {
 }
 
 /**
- * Result of a plate lookup (Falcon DataHub via the consulta-placa
- * Edge Function), cached per user (plate_lookups) and on the car
- * row (migration 018) so seeing the data again never spends the
- * free plan's daily new-plate quota. Falcon returns brand/model/
- * year/color/fuel/city/UF and a theft indication — no FIPE version
- * tied to the plate, so the version is still confirmed by the
- * owner in the FIPE picker (brand/model/year only highlight the
- * likely candidates there).
+ * Result of a plate lookup (Parallelum plates endpoint, called
+ * directly from the app — no account or key), cached per user
+ * (plate_lookups) and on the car row (migration 018) so seeing
+ * the data again never spends the monthly plate quota
+ * (5 lookups/month without a token). The response also carries
+ * FIPE price candidates (fipePrices): they only highlight likely
+ * versions in the FIPE picker — the owner always confirms, and a
+ * chosen version is never replaced automatically.
  */
 export interface PlateLookup {
   /** Normalized plate the lookup was made for (no hyphen/space). */
@@ -52,17 +52,20 @@ export interface PlateLookup {
     city: string | null;
     state: string | null;
     type: string | null;
-    /** Theft indication reported by the provider, when present. */
-    theft: boolean | null;
   };
+  /** FIPE candidates returned with the plate, when present. */
+  fipePrices: { codeFipe: string | null; model: string | null; price: string | null }[];
   lookedUpAt: number;
 }
 
-/** Daily new-plate quota state shown before the owner tries. */
+/** Monthly plate-quota state shown before the owner tries. */
 export interface PlateQuotaState {
   /** Cached lookup for the typed plate, if it was consulted before. */
   cached: PlateLookup | null;
-  /** Epoch ms when a new plate may be consulted again, if quota is used. */
+  /** Quota limit/remaining last read from the API headers. */
+  quotaLimit: number | null;
+  quotaRemaining: number | null;
+  /** Epoch ms when the quota frees up, when it is exhausted. */
   nextAvailableAt: number | null;
   /** True when migration 018 has not run (state cannot persist). */
   cacheMissing: boolean;

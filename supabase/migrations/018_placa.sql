@@ -1,20 +1,24 @@
--- Plate lookup (Falcon DataHub free plan) cache + daily quota state.
+-- Plate lookup (Parallelum plates endpoint, called directly from
+-- the app — no account, key or backend) cache + monthly quota state.
 --
--- The free plan allows about 1 NEW plate per day (plates already in
--- their base keep answering), so the app must remember, across
+-- Without a token the endpoint allows 5 plate lookups per month
+-- (quota counted by the caller's IP; headers X-Plate-Quota-Limit /
+-- X-Plate-Quota-Remaining report it). The app records, across
 -- devices:
 --   plate_lookups — every plate already consulted, with the result
 --                   and when; showing it again never calls the API.
---   plate_quota   — when the last new-plate lookup happened and
---                   when the daily quota resets (resets_at from the
---                   API when it reports one), so the UI can say
---                   "today's new-plate lookup is used; next one on
---                   <date>" instead of calling the API in vain.
+--   plate_quota   — last quota reading from the response headers
+--                   (limit/remaining, month it belongs to, reset
+--                   when known), so the UI can show how many
+--                   lookups remain this month, or that the month's
+--                   quota is over and when it frees up, instead of
+--                   calling the API in vain. It is our bookkeeping:
+--                   the real quota is per IP of the device calling.
 -- The result is also cached on the car row (plate_lookup) when the
 -- car is saved. Run in the Supabase SQL Editor. Until this runs,
 -- the lookup still fills the form; it just cannot persist the
 -- cache/quota state (discreet setup note, same pattern as
--- 015/016/017). RLS: owner only — quota/cache are personal, shared
+-- 015/016/017). RLS: owner only — cache/quota are personal, shared
 -- read-only viewers neither search nor see another user's state.
 
 alter table public.financings
@@ -41,10 +45,12 @@ create policy "plate_lookups_delete_own" on public.plate_lookups
   for delete using (auth.uid() = user_id);
 
 create table if not exists public.plate_quota (
-  user_id           uuid references public.profiles(id) on delete cascade primary key,
-  last_new_plate_at float8,
-  resets_at         float8,
-  updated_at        float8 not null
+  user_id         uuid references public.profiles(id) on delete cascade primary key,
+  quota_limit     int,
+  quota_remaining int,
+  quota_month     text,
+  resets_at       float8,
+  updated_at      float8 not null
 );
 
 alter table public.plate_quota enable row level security;

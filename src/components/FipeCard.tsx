@@ -182,10 +182,11 @@ export const FipeCard: React.FC<Props> = ({
 
   const rateLabel = `${String(effectiveRate).replace('.', ',')}%`;
 
-  // Plate lookup (Falcon) brings brand/model/year, not a FIPE
-  // version: it only highlights the likely candidates in the
-  // picker below (token overlap with the looked-up model), and
-  // the owner always confirms. It NEVER replaces a chosen version.
+  // Plate lookup (Parallelum) brings brand/model/year plus FIPE
+  // price candidates: they only highlight the likely versions in
+  // the picker below (by FIPE code, then token overlap with the
+  // looked-up model), and the owner always confirms. A chosen
+  // version is NEVER replaced automatically.
   const plateVehicle = car.plateLookup?.vehicle ?? null;
   const plateTokens = useMemo(() => {
     const text = `${plateVehicle?.model ?? ''} ${plateVehicle?.version ?? ''}`
@@ -197,12 +198,20 @@ export const FipeCard: React.FC<Props> = ({
       .replace(/[\u0300-\u036f]/g, '');
     return plateTokens.filter(t => normalized.includes(t)).length;
   };
+  const plateFipeCodes = useMemo(
+    () => new Set((car.plateLookup?.fipePrices ?? [])
+      .map(f => f.codeFipe).filter(Boolean) as string[]),
+    [car.plateLookup?.fipePrices],
+  );
   const orderedCandidates = useMemo(() => {
-    if (!candidates || plateTokens.length === 0) return candidates;
+    if (!candidates) return candidates;
     return [...candidates].sort((a, b) =>
-      plateScore(b.modelName) - plateScore(a.modelName) || b.score - a.score);
+      Number(b.fipeCode != null && plateFipeCodes.has(b.fipeCode))
+        - Number(a.fipeCode != null && plateFipeCodes.has(a.fipeCode))
+      || plateScore(b.modelName) - plateScore(a.modelName)
+      || b.score - a.score);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [candidates, plateTokens]);
+  }, [candidates, plateTokens, plateFipeCodes]);
   const bestPlateScore = orderedCandidates?.length
     ? plateScore(orderedCandidates[0].modelName)
     : 0;
@@ -404,8 +413,9 @@ export const FipeCard: React.FC<Props> = ({
                         <Text style={styles.candidateName} numberOfLines={2}>
                           {candidate.modelName}
                         </Text>
-                        {plateTokens.length > 0 && bestPlateScore > 0
-                          && plateScore(candidate.modelName) === bestPlateScore ? (
+                        {(candidate.fipeCode != null && plateFipeCodes.has(candidate.fipeCode))
+                          || (plateTokens.length > 0 && bestPlateScore > 0
+                            && plateScore(candidate.modelName) === bestPlateScore) ? (
                             <StatusPill label="Pela placa · confirmar" tone="warning" />
                           ) : index === 0 && candidate.score >= 4 ? (
                             <StatusPill label="EX · provável" tone="warning" />

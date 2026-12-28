@@ -84,7 +84,8 @@ function summaryLine(result: PlateLookupResult): string {
 /**
  * "Buscar pela placa" button + result/quota panel for the car form.
  *
- * Daily-quota rules (Falcon free plan, ~1 new plate/day):
+ * Monthly-quota rules (Parallelum, 5 plate lookups/month, no
+ * account or key; quota counted by the device's IP):
  * - Before trying, the panel reads our cache/quota state: a plate
  *   already consulted shows the saved info (with the lookup date)
  *   and applies it with no API call; a new plate while today's
@@ -108,6 +109,8 @@ export const PlateLookup: React.FC<Props> = ({
   const [applied, setApplied] = useState(false);
   const [cached, setCached] = useState<PlateLookupResult | null>(null);
   const [nextAvailableAt, setNextAvailableAt] = useState<number | null>(null);
+  const [quotaRemaining, setQuotaRemaining] = useState<number | null>(null);
+  const [quotaLimit, setQuotaLimit] = useState<number | null>(null);
   const [cacheMissing, setCacheMissing] = useState(false);
 
   const normalizedPlate = normalizePlate(plate);
@@ -125,7 +128,7 @@ export const PlateLookup: React.FC<Props> = ({
     && nextAvailableAt != null
     && nextAvailableAt > Date.now();
 
-  // Read cache/quota state (our tables only, no Falcon call)
+  // Read cache/quota state (our tables only, no API call)
   // whenever a complete plate is typed.
   useEffect(() => {
     if (!plateValid) {
@@ -138,6 +141,8 @@ export const PlateLookup: React.FC<Props> = ({
         if (cancelled) return;
         setCached(state.cached);
         setNextAvailableAt(state.nextAvailableAt);
+        setQuotaRemaining(state.quotaRemaining);
+        setQuotaLimit(state.quotaLimit);
         setCacheMissing(state.cacheMissing);
       })
       .catch(() => null);
@@ -184,16 +189,21 @@ export const PlateLookup: React.FC<Props> = ({
     setPending(null);
     setApplied(false);
     try {
-      const { result: found, cacheMissing: missing, nextAvailableAt: next } =
-        await plateService.lookup(plate);
+      const {
+        result: found, cacheMissing: missing, nextAvailableAt: next,
+        quotaLimit: limit, quotaRemaining: remaining,
+      } = await plateService.lookup(plate);
       setResult(found);
       setCached(found);
       setCacheMissing(missing);
+      setQuotaLimit(limit);
+      setQuotaRemaining(remaining);
       if (next != null) setNextAvailableAt(next);
       applyResult(found);
     } catch (e: any) {
-      if (e instanceof PlateLookupError && e.code === 'DAILY_QUOTA_USED') {
+      if (e instanceof PlateLookupError && e.code === 'QUOTA_EXHAUSTED') {
         setNextAvailableAt(e.nextAvailableAt);
+        setQuotaRemaining(0);
       }
       showAlert('Busca pela placa', e?.message ?? 'Não consegui buscar agora. Tente de novo.');
     } finally {
@@ -230,23 +240,26 @@ export const PlateLookup: React.FC<Props> = ({
       </PressableScale>
       <Text style={styles.hint}>
         Preenche marca, modelo, ano e cor a partir da placa. Você confere
-        antes de salvar. Plano grátis: 1 placa nova por dia; placa já
-        consultada volta dos dados salvos.
+        antes de salvar. Sem cadastro: 5 consultas de placa por mês
+        {quotaRemaining != null
+          ? ` — restam ${quotaRemaining}${quotaLimit != null ? ` de ${quotaLimit}` : ''} neste mês`
+          : ''}
+        ; placa já consultada volta dos dados salvos.
       </Text>
 
       {quotaUsed && nextAvailableAt != null && (
         <View style={styles.panel}>
           <View style={styles.panelTitleRow}>
             <Text style={styles.panelTitle} numberOfLines={1}>
-              Consulta de hoje já feita
+              Cota do mês esgotada
             </Text>
-            <StatusPill label="Cota do dia usada" tone="warning" />
+            <StatusPill label="Cota do mês usada" tone="warning" />
           </View>
           <Text style={styles.panelText}>
-            A consulta de placa nova de hoje já foi feita. Você pode consultar
-            outra placa a partir de {formatPlateDate(nextAvailableAt)}. Se
-            esta placa já foi consultada antes, os dados salvos aparecem aqui
-            sem gastar consulta.
+            A cota de consultas de placa deste mês acabou. Ela libera de
+            novo em {formatPlateDate(nextAvailableAt)}. Se esta placa já foi
+            consultada antes, os dados salvos aparecem aqui sem gastar
+            consulta.
           </Text>
         </View>
       )}
@@ -259,15 +272,18 @@ export const PlateLookup: React.FC<Props> = ({
                 ? 'Dados da placa'
                 : 'Dados da placa salvos'}
             </Text>
-            {shown.vehicle.theft === true && (
-              <StatusPill label="Indício de roubo" tone="danger" />
+            {shown.fipePrices.length > 0 && (
+              <StatusPill label="FIPE sugerida · confirmar" tone="warning" />
             )}
           </View>
           <Text style={styles.panelText}>{summaryLine(shown)}</Text>
           <Text style={styles.panelText}>
-            Consultado em {formatPlateDate(shown.lookedUpAt)}. A versão na
-            tabela FIPE você confirma no card FIPE em Gastos, com marca,
-            modelo e ano já preenchidos.
+            Consultado em {formatPlateDate(shown.lookedUpAt)}.
+            {shown.fipePrices.length > 0
+              ? ` Versão FIPE sugerida: ${shown.fipePrices[0].model ?? ''}`
+                + `${shown.fipePrices[0].price ? ` · ${shown.fipePrices[0].price}` : ''}`
+                + ' — confirme no card FIPE em Gastos.'
+              : ' A versão na tabela FIPE você confirma no card FIPE em Gastos.'}
           </Text>
           {applied && (
             <Text style={styles.panelText}>
@@ -277,7 +293,7 @@ export const PlateLookup: React.FC<Props> = ({
           {cacheMissing && (
             <Text style={styles.panelText}>
               Falta ativar no banco: rode a migração 018_placa.sql no Supabase
-              uma vez só para gravar os dados e a cota do dia entre aparelhos.
+              uma vez só para gravar os dados e a cota do mês entre aparelhos.
             </Text>
           )}
 
