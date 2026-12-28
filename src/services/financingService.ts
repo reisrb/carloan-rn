@@ -22,6 +22,20 @@ type FinancingRow = {
   current_km: number;
   monthly_cost: number;
   tank_liters: number | null;
+  // FIPE columns (migration 017) — optional so the app keeps working
+  // before that migration runs; select('*') simply omits them.
+  fipe_brand_code?: number | null;
+  fipe_model_code?: number | null;
+  fipe_year_code?: string | null;
+  fipe_code?: string | null;
+  fipe_brand_name?: string | null;
+  fipe_model_name?: string | null;
+  fipe_model_year?: number | null;
+  fipe_fuel?: string | null;
+  fipe_value?: number | null;
+  fipe_reference_month?: string | null;
+  fipe_updated_at?: number | null;
+  ipva_rate?: number | null;
 };
 
 type InstallmentDbRow = {
@@ -63,6 +77,22 @@ const toFinancing = (r: FinancingRow): Financing => ({
   currentKm: r.current_km ?? 0,
   monthlyCost: r.monthly_cost ?? 0,
   tankLiters: r.tank_liters ?? null,
+  fipe: r.fipe_model_code != null && r.fipe_year_code
+    ? {
+        brandCode: r.fipe_brand_code ?? 0,
+        modelCode: r.fipe_model_code,
+        yearCode: r.fipe_year_code,
+        fipeCode: r.fipe_code ?? null,
+        brandName: r.fipe_brand_name ?? null,
+        modelName: r.fipe_model_name ?? '',
+        modelYear: r.fipe_model_year ?? null,
+        fuel: r.fipe_fuel ?? null,
+        value: r.fipe_value ?? null,
+        referenceMonth: r.fipe_reference_month ?? null,
+        updatedAt: r.fipe_updated_at ?? null,
+      }
+    : null,
+  ipvaRate: r.ipva_rate ?? null,
 });
 
 const toPayment = (r: PaymentRow): Payment => ({

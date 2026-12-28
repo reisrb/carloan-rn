@@ -20,6 +20,29 @@ export interface Financing {
   currentKm: number;
   monthlyCost: number;
   tankLiters: number | null;
+  /** FIPE version chosen for this car (null until the owner picks one). */
+  fipe: FipeInfo | null;
+  /** IPVA rate (%) used only for the explicit estimate; null = default. */
+  ipvaRate: number | null;
+}
+
+/**
+ * The FIPE table entry matched to a car, plus the last fetched
+ * reference value. The value is a table reference (with its
+ * reference month), never realized spend.
+ */
+export interface FipeInfo {
+  brandCode: number;
+  modelCode: number;
+  yearCode: string;
+  fipeCode: string | null;
+  brandName: string | null;
+  modelName: string;
+  modelYear: number | null;
+  fuel: string | null;
+  value: number | null;
+  referenceMonth: string | null;
+  updatedAt: number | null;
 }
 
 export type MaintenanceStatus = 'pending' | 'done';
