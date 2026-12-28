@@ -85,7 +85,16 @@ export const IpvaPlanSheet: React.FC<Props> = ({
       // Creating: an estimate prefill (year + total) is just a
       // starting point — every field stays editable before saving.
       const total = initialTotalCents ?? 0;
-      setYearText(String(initialYear ?? suggestedIpvaYear()));
+      // Suggest the next year with nothing registered yet (same
+      // skip-registered logic as the estimate). New installments
+      // are always born open — paidDate stays null until he marks
+      // each one as paid.
+      let y = initialYear ?? suggestedIpvaYear();
+      if (initialYear == null) {
+        const registered = new Set(existingYears);
+        while (registered.has(y)) y += 1;
+      }
+      setYearText(String(y));
       setFinal(null);
       setCount(5);
       setTotalCents(total);
@@ -324,6 +333,11 @@ export const IpvaPlanSheet: React.FC<Props> = ({
                   </Text>
                 </View>
               ))}
+              {!existing && (
+                <Text style={styles.caption}>
+                  As parcelas nascem em aberto — marque cada uma como paga quando pagar.
+                </Text>
+              )}
               <Text style={styles.caption}>
                 {yearValid && isKnownIpvaCalendar(year)
                   ? `Vencimentos pelo calendário oficial de SP para ${year}. Cada parcela pode ser ajustada depois, tocando nela.`

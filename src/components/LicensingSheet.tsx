@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity,
-  ActivityIndicator, KeyboardAvoidingView, Platform,
+  ActivityIndicator, KeyboardAvoidingView, Platform, Switch,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme, Theme } from '../theme';
@@ -58,6 +58,9 @@ export const LicensingSheet: React.FC<Props> = ({
   const [dueDateText, setDueDateText] = useState('');
   const [dueTouched, setDueTouched] = useState(false);
   const [paidDateText, setPaidDateText] = useState('');
+  // A new (or still open) licenciamento is born UNPAID: the payment
+  // date only exists once he explicitly says he already paid.
+  const [alreadyPaid, setAlreadyPaid] = useState(false);
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -75,17 +78,26 @@ export const LicensingSheet: React.FC<Props> = ({
       setCents(Math.round((existing.paidAmount ?? existing.amount) * 100));
       setDueDateText(formatDate(existing.dueDate));
       setDueTouched(true);
-      setPaidDateText(existing.paidDate != null ? formatDate(existing.paidDate) : formatDate(Date.now()));
+      setPaidDateText(existing.paidDate != null ? formatDate(existing.paidDate) : '');
+      setAlreadyPaid(false);
       setNote(existing.note ?? '');
     } else {
       // Creating: an estimate prefill (year + value) is just a
       // starting point — every field stays editable before saving.
-      const y = initialYear ?? suggestedLicensingYear(carPlateFinal);
+      // Suggest the next year with nothing registered yet (same
+      // skip-registered logic as the estimate), never a year that
+      // already exists.
+      let y = initialYear ?? suggestedLicensingYear(carPlateFinal);
+      if (initialYear == null) {
+        const registered = new Set(existingYears);
+        while (registered.has(y)) y += 1;
+      }
       setYearText(String(y));
       setCents(initialCents ?? 0);
       setDueTouched(false);
       setDueDateText(carPlateFinal != null ? formatDate(licensingDueDate(y, carPlateFinal)) : '');
-      setPaidDateText(formatDate(Date.now()));
+      setPaidDateText('');
+      setAlreadyPaid(false);
       setNote('');
     }
     setManualFinal(null);
@@ -113,10 +125,11 @@ export const LicensingSheet: React.FC<Props> = ({
     }
     const dueDate = parseDate(dueDateText);
     if (dueDate == null) { showAlert('Erro', 'Informe o vencimento no formato dd/mm/aaaa.'); return; }
-    const willBePaid = markPaid ?? paid;
+    const willBePaid = markPaid ?? (paid || alreadyPaid);
     let paidDate: number | null = null;
     if (willBePaid) {
-      const parsed = parseDate(paidDateText);
+      // "Marcar como pago" with no date typed yet means paid today.
+      const parsed = paidDateText.trim() ? parseDate(paidDateText) : Date.now();
       if (parsed == null) { showAlert('Erro', 'Informe a data de pagamento no formato dd/mm/aaaa.'); return; }
       paidDate = parsed;
     }
@@ -225,7 +238,7 @@ export const LicensingSheet: React.FC<Props> = ({
                 : 'Este carro não tem placa cadastrada — cadastre a placa no carro para o vencimento vir automático, ou escolha o final acima.'}
             </Text>
 
-            <Text style={styles.inputLabel}>{paid ? 'Valor pago' : 'Valor'}</Text>
+            <Text style={styles.inputLabel}>{paid || alreadyPaid ? 'Valor pago' : 'Valor'}</Text>
             <View style={styles.bigInputWrap}>
               <CurrencyInput cents={cents} onChange={setCents} bold />
             </View>
@@ -242,19 +255,42 @@ export const LicensingSheet: React.FC<Props> = ({
               selectTextOnFocus
             />
 
-            <Text style={styles.inputLabel}>Pago em</Text>
-            <TextInput
-              style={styles.bigInput}
-              value={paidDateText}
-              onChangeText={t => setPaidDateText(dateMask(t))}
-              keyboardType="numeric"
-              placeholder="dd/mm/aaaa"
-              placeholderTextColor={theme.textTertiary}
-              maxLength={10}
-              selectTextOnFocus
-            />
             {!paid && (
-              <Text style={styles.caption}>Usada ao marcar como pago — já vem com a data de hoje.</Text>
+              <View style={styles.toggleRow}>
+                <View style={styles.toggleTextWrap}>
+                  <Text style={styles.toggleLabel}>Já paguei</Text>
+                  <Text style={styles.caption}>
+                    {alreadyPaid
+                      ? 'Vai salvar como pago, na data abaixo.'
+                      : 'Desligado, salva em aberto.'}
+                  </Text>
+                </View>
+                <Switch
+                  value={alreadyPaid}
+                  onValueChange={v => {
+                    setAlreadyPaid(v);
+                    if (v && !paidDateText.trim()) setPaidDateText(formatDate(Date.now()));
+                  }}
+                  trackColor={{ false: theme.cardElevated, true: theme.primary }}
+                  thumbColor={theme.onPrimary}
+                  accessibilityLabel="Já paguei"
+                />
+              </View>
+            )}
+            {(paid || alreadyPaid) && (
+              <>
+                <Text style={styles.inputLabel}>Pago em</Text>
+                <TextInput
+                  style={styles.bigInput}
+                  value={paidDateText}
+                  onChangeText={t => setPaidDateText(dateMask(t))}
+                  keyboardType="numeric"
+                  placeholder="dd/mm/aaaa"
+                  placeholderTextColor={theme.textTertiary}
+                  maxLength={10}
+                  selectTextOnFocus
+                />
+              </>
             )}
 
             <Text style={styles.inputLabel}>Observação</Text>
@@ -320,6 +356,9 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   chipText: { fontSize: 15, fontWeight: '700', color: theme.textSecondary },
   chipTextActive: { color: theme.onPrimary },
   caption: { fontSize: 12, lineHeight: 17, color: theme.textSecondary },
+  toggleRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 2 },
+  toggleTextWrap: { flex: 1, minWidth: 0, gap: 2 },
+  toggleLabel: { fontSize: 15, fontWeight: '700', color: theme.text },
   estimatedRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minWidth: 0 },
   estimatedTitle: { flexShrink: 1, fontSize: 15, fontWeight: '800', color: theme.text },
   saveBtn: { backgroundColor: theme.primary, borderRadius: 999, paddingVertical: 17, alignItems: 'center', marginTop: 4 },

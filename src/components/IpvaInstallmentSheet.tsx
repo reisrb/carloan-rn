@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity,
-  ActivityIndicator, KeyboardAvoidingView, Platform,
+  ActivityIndicator, KeyboardAvoidingView, Platform, Switch,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme, Theme } from '../theme';
@@ -42,6 +42,9 @@ export const IpvaInstallmentSheet: React.FC<Props> = ({
   const { contentStyle } = useResponsive();
   const [cents, setCents] = useState(0);
   const [paidDateText, setPaidDateText] = useState('');
+  // An open installment only shows a payment date once he
+  // explicitly says he already paid it.
+  const [alreadyPaid, setAlreadyPaid] = useState(false);
   const [dueDateText, setDueDateText] = useState('');
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);
@@ -51,7 +54,8 @@ export const IpvaInstallmentSheet: React.FC<Props> = ({
   useEffect(() => {
     if (!visible || !installment) return;
     setCents(Math.round((installment.paidAmount ?? installment.amount) * 100));
-    setPaidDateText(installment.paidDate != null ? formatDate(installment.paidDate) : formatDate(Date.now()));
+    setPaidDateText(installment.paidDate != null ? formatDate(installment.paidDate) : '');
+    setAlreadyPaid(false);
     setDueDateText(formatDate(installment.dueDate));
     setNote(installment.note ?? '');
   }, [visible, installment]);
@@ -61,10 +65,11 @@ export const IpvaInstallmentSheet: React.FC<Props> = ({
     if (cents <= 0) { showAlert('Erro', 'Informe um valor maior que zero.'); return; }
     const dueDate = parseDate(dueDateText);
     if (dueDate == null) { showAlert('Erro', 'Informe o vencimento no formato dd/mm/aaaa.'); return; }
-    const willBePaid = markPaid ?? paid;
+    const willBePaid = markPaid ?? (paid || alreadyPaid);
     let paidDate: number | null = null;
     if (willBePaid) {
-      const parsed = parseDate(paidDateText);
+      // "Marcar como paga" with no date typed yet means paid today.
+      const parsed = paidDateText.trim() ? parseDate(paidDateText) : Date.now();
       if (parsed == null) { showAlert('Erro', 'Informe a data de pagamento no formato dd/mm/aaaa.'); return; }
       paidDate = parsed;
     }
@@ -108,24 +113,47 @@ export const IpvaInstallmentSheet: React.FC<Props> = ({
         </View>
         <ScrollView contentContainerStyle={[styles.body, contentStyle]} keyboardShouldPersistTaps="handled">
           <View style={styles.card}>
-            <Text style={styles.inputLabel}>{paid ? 'Valor pago' : 'Valor da parcela'}</Text>
+            <Text style={styles.inputLabel}>{paid || alreadyPaid ? 'Valor pago' : 'Valor da parcela'}</Text>
             <View style={styles.bigInputWrap}>
               <CurrencyInput cents={cents} onChange={setCents} bold />
             </View>
 
-            <Text style={styles.inputLabel}>Pago em</Text>
-            <TextInput
-              style={styles.bigInput}
-              value={paidDateText}
-              onChangeText={t => setPaidDateText(dateMask(t))}
-              keyboardType="numeric"
-              placeholder="dd/mm/aaaa"
-              placeholderTextColor={theme.textTertiary}
-              maxLength={10}
-              selectTextOnFocus
-            />
             {!paid && (
-              <Text style={styles.caption}>Usada ao marcar como paga — já vem com a data de hoje.</Text>
+              <View style={styles.toggleRow}>
+                <View style={styles.toggleTextWrap}>
+                  <Text style={styles.toggleLabel}>Já paguei</Text>
+                  <Text style={styles.caption}>
+                    {alreadyPaid
+                      ? 'Vai salvar como paga, na data abaixo.'
+                      : 'Desligado, a parcela continua em aberto.'}
+                  </Text>
+                </View>
+                <Switch
+                  value={alreadyPaid}
+                  onValueChange={v => {
+                    setAlreadyPaid(v);
+                    if (v && !paidDateText.trim()) setPaidDateText(formatDate(Date.now()));
+                  }}
+                  trackColor={{ false: theme.cardElevated, true: theme.primary }}
+                  thumbColor={theme.onPrimary}
+                  accessibilityLabel="Já paguei"
+                />
+              </View>
+            )}
+            {(paid || alreadyPaid) && (
+              <>
+                <Text style={styles.inputLabel}>Pago em</Text>
+                <TextInput
+                  style={styles.bigInput}
+                  value={paidDateText}
+                  onChangeText={t => setPaidDateText(dateMask(t))}
+                  keyboardType="numeric"
+                  placeholder="dd/mm/aaaa"
+                  placeholderTextColor={theme.textTertiary}
+                  maxLength={10}
+                  selectTextOnFocus
+                />
+              </>
             )}
 
             <Text style={styles.inputLabel}>Vencimento</Text>
@@ -190,6 +218,9 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   bigInputWrap: { backgroundColor: theme.cardElevated, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 4 },
   bigInput: { backgroundColor: theme.cardElevated, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 13, fontSize: 16, fontWeight: '700', color: theme.text },
   caption: { fontSize: 12, lineHeight: 17, color: theme.textSecondary },
+  toggleRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 2 },
+  toggleTextWrap: { flex: 1, minWidth: 0, gap: 2 },
+  toggleLabel: { fontSize: 15, fontWeight: '700', color: theme.text },
   saveBtn: { backgroundColor: theme.primary, borderRadius: 999, paddingVertical: 17, alignItems: 'center', marginTop: 4 },
   saveBtnText: { fontSize: 16, fontWeight: '800', color: theme.onPrimary },
   actionWrap: { alignItems: 'center', paddingVertical: 10 },
