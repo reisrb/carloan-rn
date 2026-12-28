@@ -157,48 +157,43 @@ const TabIcon: React.FC<{
 };
 
 /**
- * One tab: only the active tab shows its label, whole and unabbreviated,
- * inside a content-sized pill (icon + name side by side, small font so
- * even "Financiamento" fits with breathing room). Inactive tabs show
- * only the icon, keeping a comfortable touch area. The active slot
- * expands with a spring while the others give up space.
+ * One tab in a fixed, equal slot: slots never move or resize when the
+ * active tab changes (no flex animation, no expanding pill pushing the
+ * neighbours sideways). Only the active tab shows its label, whole and
+ * unabbreviated, under the icon in a small font that fits the fixed
+ * slot even for "Financiamento"; inactive tabs show only the icon. The
+ * label space is always reserved and the label only fades, so nothing
+ * jumps. Active highlight is a fixed-size pill behind the icon.
  */
 const TabItem: React.FC<{
   label: string;
   activeIcon: React.ComponentProps<typeof Ionicons>['name'];
   inactiveIcon: React.ComponentProps<typeof Ionicons>['name'];
   focused: boolean;
-  activeFlex: number;
+  labelFontSize: number;
   theme: Theme;
   styles: ReturnType<typeof makeTabStyles>;
   onPress: () => void;
-}> = ({ label, activeIcon, inactiveIcon, focused, activeFlex, theme, styles, onPress }) => {
+}> = ({ label, activeIcon, inactiveIcon, focused, labelFontSize, theme, styles, onPress }) => {
   const reduced = useReducedMotion();
-  const flex = React.useRef(new Animated.Value(focused ? activeFlex : 1)).current;
   const labelOpacity = React.useRef(new Animated.Value(focused ? 1 : 0)).current;
 
   useEffect(() => {
     if (reduced) {
-      flex.setValue(focused ? activeFlex : 1);
       labelOpacity.setValue(focused ? 1 : 0);
       return;
     }
-    const anims = [
-      Animated.spring(flex, {
-        toValue: focused ? activeFlex : 1, useNativeDriver: false, speed: 22, bounciness: 4,
-      }),
-      Animated.timing(labelOpacity, {
-        toValue: focused ? 1 : 0, duration: 180, delay: focused ? 70 : 0,
-        easing: IOS_EASING, useNativeDriver: true,
-      }),
-    ];
-    anims.forEach(a => a.start());
-    return () => anims.forEach(a => a.stop());
-  }, [focused, activeFlex, reduced, flex, labelOpacity]);
+    const anim = Animated.timing(labelOpacity, {
+      toValue: focused ? 1 : 0, duration: 180,
+      easing: IOS_EASING, useNativeDriver: true,
+    });
+    anim.start();
+    return () => anim.stop();
+  }, [focused, reduced, labelOpacity]);
 
   const color = focused ? theme.text : theme.textSecondary;
   return (
-    <Animated.View style={{ flexGrow: flex, flexBasis: 0 }}>
+    <View style={styles.slot}>
       <Pressable
         style={({ pressed }) => [styles.tab, pressed && { transform: [{ scale: 0.94 }] }]}
         onPress={onPress}
@@ -206,19 +201,17 @@ const TabItem: React.FC<{
         accessibilityLabel={label}
         accessibilityState={{ selected: focused }}
       >
-        <View style={[styles.tabPill, focused && styles.tabPillActive]}>
+        <View style={[styles.iconPill, focused && styles.iconPillActive]}>
           <TabIcon name={focused ? activeIcon : inactiveIcon} color={color} focused={focused} />
-          {focused && (
-            <Animated.Text
-              style={[styles.label, { color, opacity: labelOpacity }]}
-              numberOfLines={1}
-            >
-              {label}
-            </Animated.Text>
-          )}
         </View>
+        <Animated.Text
+          style={[styles.label, { color, opacity: labelOpacity, fontSize: labelFontSize }]}
+          numberOfLines={1}
+        >
+          {label}
+        </Animated.Text>
       </Pressable>
-    </Animated.View>
+    </View>
   );
 };
 
@@ -227,9 +220,9 @@ const FloatingTabBar: React.FC<BottomTabBarProps> = ({ state, navigation }) => {
   const insets = useSafeAreaInsets();
   const styles = useMemo(() => makeTabStyles(theme), [theme]);
   const [tabVisible, setTabVisible] = useState(true);
-  // Active slot grows enough for icon + longest label ("Financiamento"
-  // at the small label font) while inactive icons keep >= ~50px touch.
-  const activeFlex = state.routes.length >= 5 ? 2.6 : 1.4;
+  // Fixed equal slots; the active label uses a small font so even
+  // "Financiamento" fits its slot on a phone without truncating.
+  const labelFontSize = state.routes.length >= 5 ? 9 : 11;
 
   useEffect(() => {
     const id = tabBarVisible.addListener(({ value }) => setTabVisible(value > 0.05));
@@ -268,7 +261,7 @@ const FloatingTabBar: React.FC<BottomTabBarProps> = ({ state, navigation }) => {
             activeIcon={activeIcon}
             inactiveIcon={inactiveIcon}
             focused={focused}
-            activeFlex={activeFlex}
+            labelFontSize={labelFontSize}
             theme={theme}
             styles={styles}
             onPress={() => {
@@ -390,14 +383,17 @@ const makeTabStyles = (theme: Theme) => StyleSheet.create({
     elevation: 12,
     overflow: Platform.OS === 'android' ? 'hidden' : 'visible',
   },
-  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2, paddingVertical: 6 },
-  tabPill: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
-    borderRadius: 999, paddingHorizontal: 13, paddingVertical: 10,
-    maxWidth: '100%', overflow: 'hidden',
+  slot: { flex: 1 },
+  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 1, paddingVertical: 4 },
+  iconPill: {
+    width: 46, height: 30, alignItems: 'center', justifyContent: 'center',
+    borderRadius: 999,
   },
-  tabPillActive: { backgroundColor: theme.cardElevated },
-  label: { fontSize: 10.5, fontWeight: '700', letterSpacing: -0.1 },
+  iconPillActive: { backgroundColor: theme.cardElevated },
+  label: {
+    marginTop: 2, height: 12, lineHeight: 12, textAlign: 'center',
+    fontWeight: '700', letterSpacing: -0.2,
+  },
 });
 
 const makeHeaderStyles = (theme: Theme) => StyleSheet.create({
