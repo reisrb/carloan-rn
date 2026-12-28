@@ -1,6 +1,6 @@
 import { supabase, getUserId } from '../lib/supabase';
 import { generateId } from '../theme';
-import { Financing, FinancingWithInstallments, Installment, Payment } from '../types';
+import { Financing, FinancingWithInstallments, Installment, Payment, PlateLookup } from '../types';
 import { loanCalculator } from './loanCalculator';
 
 type FinancingRow = {
@@ -36,6 +36,9 @@ type FinancingRow = {
   fipe_reference_month?: string | null;
   fipe_updated_at?: number | null;
   ipva_rate?: number | null;
+  // Plate lookup cache (migration 018) — optional for the same reason.
+  plate_lookup?: PlateLookup | null;
+  plate_lookup_at?: number | null;
 };
 
 type InstallmentDbRow = {
@@ -93,6 +96,7 @@ const toFinancing = (r: FinancingRow): Financing => ({
       }
     : null,
   ipvaRate: r.ipva_rate ?? null,
+  plateLookup: r.plate_lookup ?? null,
 });
 
 const toPayment = (r: PaymentRow): Payment => ({
@@ -139,6 +143,12 @@ async function insertInBatches(table: string, rows: Record<string, unknown>[]): 
     const { error } = await supabase.from(table).insert(rows.slice(i, i + 50));
     if (error) throw new Error(error.message);
   }
+}
+
+function isMissingPlateColumn(error: { message?: string; code?: string } | null): boolean {
+  if (!error) return false;
+  const msg = (error.message ?? '').toLowerCase();
+  return msg.includes('plate_lookup') || msg.includes('schema cache');
 }
 
 export const financingService = {
@@ -210,10 +220,11 @@ export const financingService = {
     monthlyCost: number;
     tankLiters: number | null;
     carPhotoPath: string | null;
+    plateLookup?: PlateLookup | null;
   }): Promise<string> {
     const userId = await getUserId();
     const id = generateId();
-    const { error } = await supabase.from('financings').insert({
+    const row: Record<string, unknown> = {
       id,
       user_id: userId,
       car_name: params.carName,
@@ -233,7 +244,19 @@ export const financingService = {
       current_km: params.currentKm,
       monthly_cost: params.monthlyCost,
       tank_liters: params.tankLiters,
-    });
+    };
+    if (params.plateLookup !== undefined) {
+      row.plate_lookup = params.plateLookup;
+      row.plate_lookup_at = params.plateLookup?.lookedUpAt ?? null;
+    }
+    let { error } = await supabase.from('financings').insert(row);
+    if (error && params.plateLookup !== undefined && isMissingPlateColumn(error)) {
+      // Migration 018 has not run yet: create the car without the
+      // cached lookup instead of failing the whole save.
+      delete row.plate_lookup;
+      delete row.plate_lookup_at;
+      ({ error } = await supabase.from('financings').insert(row));
+    }
     if (error) throw new Error(error.message);
     return id;
   },
@@ -250,23 +273,39 @@ export const financingService = {
     monthlyCost: number;
     tankLiters: number | null;
     carPhotoPath: string | null;
-  }): Promise<void> {
-    const { error } = await supabase
-      .from('financings')
-      .update({
-        car_name: params.carName,
-        license_plate: params.licensePlate,
-        brand: params.brand,
-        model: params.model,
-        year: params.year,
-        color: params.color,
-        current_km: params.currentKm,
-        monthly_cost: params.monthlyCost,
-        tank_liters: params.tankLiters,
-        car_photo_path: params.carPhotoPath,
-      })
-      .eq('id', id);
+    // undefined = leave the cached lookup untouched; null = clear it
+    // (e.g. the plate changed after the lookup).
+    plateLookup?: PlateLookup | null;
+  }): Promise<'saved' | 'plate-missing'> {
+    const row: Record<string, unknown> = {
+      car_name: params.carName,
+      license_plate: params.licensePlate,
+      brand: params.brand,
+      model: params.model,
+      year: params.year,
+      color: params.color,
+      current_km: params.currentKm,
+      monthly_cost: params.monthlyCost,
+      tank_liters: params.tankLiters,
+      car_photo_path: params.carPhotoPath,
+    };
+    if (params.plateLookup !== undefined) {
+      row.plate_lookup = params.plateLookup;
+      row.plate_lookup_at = params.plateLookup?.lookedUpAt ?? null;
+    }
+    let { error } = await supabase.from('financings').update(row).eq('id', id);
+    if (error && params.plateLookup !== undefined && isMissingPlateColumn(error)) {
+      // Migration 018 has not run yet: save the car without the
+      // cached lookup and tell the caller so it can show the
+      // discreet setup note.
+      delete row.plate_lookup;
+      delete row.plate_lookup_at;
+      ({ error } = await supabase.from('financings').update(row).eq('id', id));
+      if (error) throw new Error(error.message);
+      return 'plate-missing';
+    }
     if (error) throw new Error(error.message);
+    return 'saved';
   },
 
   // Update only the current km (used when logging maintenance with a higher reading).

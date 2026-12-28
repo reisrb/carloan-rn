@@ -24,6 +24,44 @@ export interface Financing {
   fipe: FipeInfo | null;
   /** IPVA rate (%) used only for the explicit estimate; null = default. */
   ipvaRate: number | null;
+  /** Cached result of the last plate lookup saved with the car. */
+  plateLookup: PlateLookup | null;
+}
+
+/**
+ * Result of a plate lookup (Simples API via the consulta-placa
+ * Edge Function), cached on the car row (migration 018) so seeing
+ * the data again never costs another query. The FIPE block is only
+ * a suggestion: it highlights a version in the FIPE picker and
+ * never replaces a version the owner already chose — when the
+ * level is 'probable' the owner must confirm the version.
+ */
+export interface PlateLookup {
+  /** Normalized plate the lookup was made for (no hyphen/space). */
+  plate: string;
+  vehicle: {
+    brand: string | null;
+    model: string | null;
+    version: string | null;
+    year: number | null;
+    modelYear: number | null;
+    color: string | null;
+    fuel: string | null;
+    city: string | null;
+    state: string | null;
+    type: string | null;
+  };
+  fipe: {
+    code: string | null;
+    name: string | null;
+    brand: string | null;
+    modelYear: number | null;
+    fuel: string | null;
+    price: number | null;
+    priceMonth: string | null;
+    level: 'exact' | 'probable';
+  } | null;
+  lookedUpAt: number;
 }
 
 /**

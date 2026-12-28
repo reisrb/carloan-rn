@@ -18,6 +18,9 @@ import { imageService } from '../services/imageService';
 import { sharingService, FinancingMember } from '../services/sharingService';
 import { RootStackParamList, TAB_BAR_BOTTOM_OFFSET } from '../navigation';
 import { showAlert, showConfirm } from '../utils/dialogs';
+import { PlateLookup, PlateFormFields } from '../components/PlateLookup';
+import { PlateLookup as PlateLookupResult } from '../types';
+import { normalizePlate } from '../services/plateService';
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 type Route = RouteProp<RootStackParamList, 'EditCar'>;
@@ -45,6 +48,8 @@ export const EditCarScreen: React.FC = () => {
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [members, setMembers] = useState<FinancingMember[]>([]);
+  const [plateLookup, setPlateLookup] = useState<PlateLookupResult | null>(null);
+  const [plateCacheMissing, setPlateCacheMissing] = useState(false);
 
   useFocusEffect(useCallback(() => {
     Promise.all([financingService.getById(financingId), sharingService.getMembers(financingId)])
@@ -55,6 +60,7 @@ export const EditCarScreen: React.FC = () => {
         setBrand(f.brand ?? ''); setModel(f.model ?? '');
         setYear(f.year != null ? String(f.year) : ''); setColor(f.color ?? '');
         setKmText(String(f.currentKm)); setTankLitersText(f.tankLiters != null ? String(f.tankLiters) : '');
+        setPlateLookup(f.plateLookup);
         if (f.carPhotoPath) setPhotoUrl(await imageService.getSignedUrl(f.carPhotoPath));
       })
       .catch(() => null)
@@ -70,6 +76,14 @@ export const EditCarScreen: React.FC = () => {
     if (!result.canceled && result.assets[0]) setPhotoUri(result.assets[0].uri);
   };
 
+  const applyPlateFields = (f: Partial<PlateFormFields>) => {
+    if (f.carName !== undefined) setCarName(f.carName);
+    if (f.brand !== undefined) setBrand(f.brand);
+    if (f.model !== undefined) setModel(f.model);
+    if (f.year !== undefined) setYear(f.year);
+    if (f.color !== undefined) setColor(f.color);
+  };
+
   const save = async () => {
     const name = carName.trim();
     if (!name) { showAlert('Erro', 'Informe o nome do veículo.'); return; }
@@ -80,7 +94,12 @@ export const EditCarScreen: React.FC = () => {
         if (carPhotoPath) await imageService.remove(carPhotoPath).catch(() => null);
         carPhotoPath = await imageService.uploadCarPhoto(financingId, photoUri);
       }
-      await financingService.updateCar(financingId, {
+      // A lookup made for a different plate is stale: clear it
+      // instead of keeping a suggestion for the wrong car.
+      const lookupForPlate = plateLookup?.plate === normalizePlate(licensePlate)
+        ? plateLookup
+        : null;
+      const result = await financingService.updateCar(financingId, {
         carName: name,
         licensePlate: licensePlate.trim().toUpperCase(),
         brand: brand.trim() || null,
@@ -91,7 +110,18 @@ export const EditCarScreen: React.FC = () => {
         monthlyCost: car.monthlyCost,
         tankLiters: parseFloat(tankLitersText.replace(',', '.')) || null,
         carPhotoPath,
+        plateLookup: lookupForPlate,
       });
+      if (result === 'plate-missing' && lookupForPlate) {
+        // Migration 018 has not run yet: the car saved, only the
+        // cached lookup could not be kept. Stay and show the note.
+        setPlateCacheMissing(true);
+        showAlert(
+          'Carro salvo',
+          'Falta ativar no banco: rode a migração 018_placa.sql no Supabase uma vez só para os dados da placa ficarem salvos com o carro.',
+        );
+        return;
+      }
       navigation.goBack();
     } catch (e: any) {
       showAlert('Erro ao salvar', e?.message ?? 'Tente novamente');
@@ -143,6 +173,17 @@ export const EditCarScreen: React.FC = () => {
           <View style={styles.sep} />
           <TextInput style={styles.input} value={licensePlate} onChangeText={t => setLicensePlate(t.toUpperCase())} placeholder="Placa" placeholderTextColor={theme.textSecondary} autoCapitalize="characters" />
         </View></FadeInUp>
+
+        <View style={styles.plateLookupWrap}>
+          <PlateLookup
+            plate={licensePlate}
+            fields={{ carName, brand, model, year, color }}
+            savedLookup={plateLookup}
+            cacheMissing={plateCacheMissing}
+            onResult={setPlateLookup}
+            onApply={applyPlateFields}
+          />
+        </View>
 
         <Text style={styles.sectionHeader}>FICHA</Text>
         <View style={styles.card}>
@@ -213,6 +254,7 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   photo: { width: '100%', height: '100%' },
   photoHint: { fontSize: 13, color: theme.text, fontWeight: '600' },
   card: { marginHorizontal: 16, marginBottom: 12, backgroundColor: theme.card, borderRadius: 24, overflow: 'hidden' },
+  plateLookupWrap: { marginHorizontal: 16, marginBottom: 12 },
   input: { fontSize: 16, color: theme.text, paddingHorizontal: 16, paddingVertical: 14 },
   sep: { height: StyleSheet.hairlineWidth, backgroundColor: theme.separator, marginHorizontal: 16 },
   sectionHeader: { fontSize: 12, fontWeight: '700', color: theme.textSecondary, marginHorizontal: 20, marginBottom: 6, letterSpacing: 0.5 },

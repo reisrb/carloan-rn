@@ -11,6 +11,9 @@ import { useResponsive } from '../hooks/useResponsive';
 import { financingService } from '../services/financingService';
 import { imageService } from '../services/imageService';
 import { showAlert } from '../utils/dialogs';
+import { PlateLookup, PlateFormFields } from './PlateLookup';
+import { PlateLookup as PlateLookupResult } from '../types';
+import { normalizePlate } from '../services/plateService';
 
 interface Props {
   visible: boolean;
@@ -33,15 +36,24 @@ export const AddCarSheet: React.FC<Props> = ({ visible, onClose, onCreated }) =>
   const [tankLitersText, setTankLitersText] = useState('');
   const [photoUri, setPhotoUri] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [plateLookup, setPlateLookup] = useState<PlateLookupResult | null>(null);
 
   const reset = () => {
     setCarName(''); setLicensePlate(''); setBrand(''); setModel('');
-    setYear(''); setColor(''); setKmText(''); setTankLitersText(''); setPhotoUri(null);
+    setYear(''); setColor(''); setKmText(''); setTankLitersText(''); setPhotoUri(null); setPlateLookup(null);
   };
 
   const pickPhoto = async () => {
     const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 });
     if (!result.canceled && result.assets[0]) setPhotoUri(result.assets[0].uri);
+  };
+
+  const applyPlateFields = (f: Partial<PlateFormFields>) => {
+    if (f.carName !== undefined) setCarName(f.carName);
+    if (f.brand !== undefined) setBrand(f.brand);
+    if (f.model !== undefined) setModel(f.model);
+    if (f.year !== undefined) setYear(f.year);
+    if (f.color !== undefined) setColor(f.color);
   };
 
   const save = async () => {
@@ -61,6 +73,7 @@ export const AddCarSheet: React.FC<Props> = ({ visible, onClose, onCreated }) =>
         monthlyCost: 0,
         tankLiters: parseFloat(tankLitersText.replace(',', '.')) || null,
         carPhotoPath: null,
+        plateLookup: plateLookup?.plate === normalizePlate(licensePlate) ? plateLookup : null,
       });
 
       if (photoUri) {
@@ -77,6 +90,7 @@ export const AddCarSheet: React.FC<Props> = ({ visible, onClose, onCreated }) =>
             monthlyCost: 0,
             tankLiters: parseFloat(tankLitersText.replace(',', '.')) || null,
             carPhotoPath: path,
+            plateLookup: plateLookup?.plate === normalizePlate(licensePlate) ? plateLookup : null,
           });
         } catch { /* photo is best-effort */ }
       }
@@ -117,6 +131,13 @@ export const AddCarSheet: React.FC<Props> = ({ visible, onClose, onCreated }) =>
             <View style={styles.sep} />
             <TextInput style={styles.input} value={licensePlate} onChangeText={t => setLicensePlate(t.toUpperCase())} placeholder="Placa" placeholderTextColor={theme.textSecondary} autoCapitalize="characters" />
           </View>
+
+          <PlateLookup
+            plate={licensePlate}
+            fields={{ carName, brand, model, year, color }}
+            onResult={setPlateLookup}
+            onApply={applyPlateFields}
+          />
 
           <Text style={styles.sectionHeader}>FICHA</Text>
           <View style={styles.card}>

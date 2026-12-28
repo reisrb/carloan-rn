@@ -182,6 +182,21 @@ export const FipeCard: React.FC<Props> = ({
 
   const rateLabel = `${String(effectiveRate).replace('.', ',')}%`;
 
+  // FIPE version suggested by the plate lookup (cached on the car).
+  // It only highlights a candidate in the picker below and is
+  // labelled when the match is 'probable'; it NEVER replaces a
+  // version the owner already chose.
+  const plateSuggestion = car.plateLookup?.fipe ?? null;
+  const suggestionDiffers = plateSuggestion?.code != null
+    && fipe?.fipeCode != null
+    && plateSuggestion.code !== fipe.fipeCode;
+  const orderedCandidates = useMemo(() => {
+    if (!candidates || !plateSuggestion?.code) return candidates;
+    return [...candidates].sort((a, b) =>
+      Number(b.fipeCode === plateSuggestion.code)
+      - Number(a.fipeCode === plateSuggestion.code));
+  }, [candidates, plateSuggestion?.code]);
+
   return (
     <>
       <View style={styles.card}>
@@ -205,6 +220,15 @@ export const FipeCard: React.FC<Props> = ({
               Escolha a versão deste carro na tabela FIPE para ver o valor de
               referência e a previsão do próximo IPVA.
             </Text>
+            {plateSuggestion?.name && (
+              <Text style={styles.caption}>
+                Pela placa, a versão sugerida é {plateSuggestion.name}
+                {plateSuggestion.code ? ` (código ${plateSuggestion.code})` : ''}
+                {plateSuggestion.level === 'probable'
+                  ? ' — ligação provável, confirme a versão ao escolher.'
+                  : ' — ela vem destacada ao escolher.'}
+              </Text>
+            )}
             {!readOnly && (
               <PressableScale
                 onPress={openPicker}
@@ -229,6 +253,14 @@ export const FipeCard: React.FC<Props> = ({
               Tabela FIPE{fipe.referenceMonth ? ` · ${fipe.referenceMonth}` : ''}
               {fipe.fipeCode ? ` · código ${fipe.fipeCode}` : ''}
             </Text>
+            {suggestionDiffers && plateSuggestion?.name && (
+              <Text style={styles.caption}>
+                A busca pela placa sugeriu outra versão ({plateSuggestion.name}
+                {plateSuggestion.code ? `, código ${plateSuggestion.code}` : ''}).
+                A sua escolha atual foi mantida — toque em “Trocar versão”
+                para conferir.
+              </Text>
+            )}
           </>
         )}
 
@@ -353,7 +385,7 @@ export const FipeCard: React.FC<Props> = ({
             ) : candidatesError ? (
               <Text style={styles.sub}>{candidatesError}</Text>
             ) : (
-              (candidates ?? []).map((candidate, index) => {
+              (orderedCandidates ?? []).map((candidate, index) => {
                 const selected = fipe != null
                   && candidate.modelCode === fipe.modelCode
                   && candidate.yearCode === fipe.yearCode;
@@ -369,9 +401,17 @@ export const FipeCard: React.FC<Props> = ({
                         <Text style={styles.candidateName} numberOfLines={2}>
                           {candidate.modelName}
                         </Text>
-                        {index === 0 && candidate.score >= 4 && (
-                          <StatusPill label="EX · provável" tone="warning" />
-                        )}
+                        {plateSuggestion?.code != null
+                          && candidate.fipeCode === plateSuggestion.code ? (
+                            <StatusPill
+                              label={plateSuggestion.level === 'probable'
+                                ? 'Pela placa · confirmar'
+                                : 'Pela placa'}
+                              tone={plateSuggestion.level === 'probable' ? 'warning' : 'success'}
+                            />
+                          ) : index === 0 && candidate.score >= 4 ? (
+                            <StatusPill label="EX · provável" tone="warning" />
+                          ) : null}
                         {selected && <StatusPill label="Atual" tone="success" />}
                       </View>
                       <Text style={styles.caption}>
