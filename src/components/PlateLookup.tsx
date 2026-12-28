@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, StyleSheet, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme, Theme } from '../theme';
@@ -21,6 +21,8 @@ export interface PlateFormFields {
 interface Props {
   /** Current plate field text (any format). */
   plate: string;
+  /** Existing car id when editing: lookup result is saved to its row at once. */
+  carId?: string | null;
   /** Current form values, to detect conflicts before overwriting. */
   fields: PlateFormFields;
   /** Lookup already saved with the car, shown without a new query. */
@@ -84,22 +86,28 @@ function summaryLine(result: PlateLookupResult): string {
 /**
  * "Buscar pela placa" button + result/quota panel for the car form.
  *
- * Monthly-quota rules (Parallelum, 5 plate lookups/month, no
- * account or key; quota counted by the device's IP):
- * - Before trying, the panel reads our cache/quota state: a plate
- *   already consulted shows the saved info (with the lookup date)
- *   and applies it with no API call; a new plate while today's
- *   quota is used shows the day it frees up and the button stays
- *   disabled — the API is never called in vain.
- * - The lookup runs only on tap, fills the form and never saves:
- *   the owner reviews and saves.
+ * One lookup per plate, ever (owner's rule), plus the monthly
+ * quota (Parallelum, 5 plate lookups/month, no account or key;
+ * quota counted by the device's IP):
+ * - A plate already in the database shows the saved info (with
+ *   the lookup date) and applies it with NO API call and no
+ *   "search again" — the service enforces the same lock.
+ * - A successful lookup is saved to the database immediately,
+ *   before the car form is saved. If that write fails, the
+ *   result stays in memory, the panel says it is not saved yet
+ *   and "Tentar salvar de novo" retries only the write; the
+ *   same plate cannot be queried again in this session.
+ * - A new plate while the month's quota is used shows the day
+ *   it frees up and the button stays disabled.
+ * - The lookup runs only on tap and fills the form; applying
+ *   values to the form never saves the car by itself.
  * - A field already typed with a different value is never
  *   overwritten silently — the panel shows current vs. plate
  *   values and the owner picks "Aplicar dados da placa" or
  *   "Manter os meus". Empty fields are filled right away.
  */
 export const PlateLookup: React.FC<Props> = ({
-  plate, fields, savedLookup, onResult, onApply,
+  plate, carId, fields, savedLookup, onResult, onApply,
 }) => {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
@@ -112,6 +120,16 @@ export const PlateLookup: React.FC<Props> = ({
   const [quotaRemaining, setQuotaRemaining] = useState<number | null>(null);
   const [quotaLimit, setQuotaLimit] = useState<number | null>(null);
   const [cacheMissing, setCacheMissing] = useState(false);
+  const [verifyFailed, setVerifyFailed] = useState(false);
+  // Result consulted in this session whose database write has
+  // not succeeded yet: kept in memory, never re-queried.
+  const [unsavedByPlate, setUnsavedByPlate] = useState<Record<string, {
+    result: PlateLookupResult;
+    quotaLimit: number | null;
+    quotaRemaining: number | null;
+  }>>({});
+  const [savingRetry, setSavingRetry] = useState(false);
+  const searchingRef = useRef(false);
 
   const normalizedPlate = normalizePlate(plate);
   const plateValid = isValidPlate(plate);
@@ -120,11 +138,13 @@ export const PlateLookup: React.FC<Props> = ({
   const cachedForPlate = cached?.plate === normalizedPlate
     ? cached
     : savedMatchesPlate ? savedLookup : null;
-  // A fresh result only shows while the plate field still holds
-  // the plate it was looked up for.
-  const shown = result?.plate === normalizedPlate ? result : cachedForPlate;
+  const unsavedForPlate = unsavedByPlate[normalizedPlate]?.result ?? null;
+  // The consulted result stays on screen, identified by its own
+  // plate, even if the plate field is edited afterwards.
+  const shown = result ?? cachedForPlate;
+  const shownMatchesPlate = shown?.plate === normalizedPlate;
   const quotaUsed = cachedForPlate == null
-    && result?.plate !== normalizedPlate
+    && unsavedForPlate == null
     && nextAvailableAt != null
     && nextAvailableAt > Date.now();
 
@@ -144,6 +164,7 @@ export const PlateLookup: React.FC<Props> = ({
         setQuotaRemaining(state.quotaRemaining);
         setQuotaLimit(state.quotaLimit);
         setCacheMissing(state.cacheMissing);
+        setVerifyFailed(state.verifyFailed);
       })
       .catch(() => null);
     return () => { cancelled = true; };
@@ -171,7 +192,8 @@ export const PlateLookup: React.FC<Props> = ({
   };
 
   const search = async () => {
-    if (searching || quotaUsed) return;
+    // One call at a time: double taps never spend two lookups.
+    if (searchingRef.current || searching || quotaUsed) return;
     if (!plateValid) {
       showAlert(
         'Placa inválida',
@@ -179,27 +201,63 @@ export const PlateLookup: React.FC<Props> = ({
       );
       return;
     }
-    // Already consulted: apply the saved info, no API call.
+    // Already consulted and saved: apply the saved info, no API call.
     if (cachedForPlate) {
       setResult(cachedForPlate);
       applyResult(cachedForPlate);
       return;
     }
+    // Consulted in this session but not saved yet: apply from
+    // memory; never query the same plate again.
+    if (unsavedForPlate) {
+      setResult(unsavedForPlate);
+      applyResult(unsavedForPlate);
+      return;
+    }
+    if (verifyFailed) {
+      showAlert(
+        'Busca pela placa',
+        'Não consegui conferir no banco se essa placa já foi consultada, '
+        + 'então não busquei de novo para não gastar outra consulta. '
+        + 'Confira a conexão e tente outra vez.',
+      );
+      return;
+    }
+    searchingRef.current = true;
     setSearching(true);
     setPending(null);
     setApplied(false);
     try {
-      const {
-        result: found, cacheMissing: missing, nextAvailableAt: next,
-        quotaLimit: limit, quotaRemaining: remaining,
-      } = await plateService.lookup(plate);
-      setResult(found);
-      setCached(found);
-      setCacheMissing(missing);
-      setQuotaLimit(limit);
-      setQuotaRemaining(remaining);
-      if (next != null) setNextAvailableAt(next);
-      applyResult(found);
+      const outcome = await plateService.lookup(plate, { carId, savedLookup });
+      setResult(outcome.result);
+      setCacheMissing(outcome.cacheMissing);
+      if (outcome.quotaLimit != null) setQuotaLimit(outcome.quotaLimit);
+      if (outcome.quotaRemaining != null) {
+        setQuotaRemaining(outcome.quotaRemaining);
+      }
+      if (outcome.nextAvailableAt != null) {
+        setNextAvailableAt(outcome.nextAvailableAt);
+      }
+      if (outcome.saved) {
+        setCached(outcome.result);
+        setUnsavedByPlate(prev => {
+          const next = { ...prev };
+          delete next[outcome.result.plate];
+          return next;
+        });
+      } else {
+        // Lookup succeeded but the database write did not: keep
+        // the result in memory and block any new query for it.
+        setUnsavedByPlate(prev => ({
+          ...prev,
+          [outcome.result.plate]: {
+            result: outcome.result,
+            quotaLimit: outcome.quotaLimit,
+            quotaRemaining: outcome.quotaRemaining,
+          },
+        }));
+      }
+      applyResult(outcome.result);
     } catch (e: any) {
       if (e instanceof PlateLookupError && e.code === 'QUOTA_EXHAUSTED') {
         setNextAvailableAt(e.nextAvailableAt);
@@ -207,7 +265,39 @@ export const PlateLookup: React.FC<Props> = ({
       }
       showAlert('Busca pela placa', e?.message ?? 'Não consegui buscar agora. Tente de novo.');
     } finally {
+      searchingRef.current = false;
       setSearching(false);
+    }
+  };
+
+  /** Retries ONLY the database write — never the plate query. */
+  const retrySave = async () => {
+    const entry = shown ? unsavedByPlate[shown.plate] : undefined;
+    if (!entry || savingRetry) return;
+    setSavingRetry(true);
+    try {
+      const outcome = await plateService.saveLookup(entry.result, {
+        limit: entry.quotaLimit,
+        remaining: entry.quotaRemaining,
+      }, carId);
+      setCacheMissing(outcome.cacheMissing);
+      if (outcome.saved) {
+        setCached(entry.result);
+        setUnsavedByPlate(prev => {
+          const next = { ...prev };
+          delete next[entry.result.plate];
+          return next;
+        });
+      } else {
+        showAlert(
+          'Salvar dados da placa',
+          'Ainda não consegui salvar no banco. Os dados continuam aqui na '
+          + 'tela e a placa não será consultada de novo; tente salvar '
+          + 'outra vez em instantes.',
+        );
+      }
+    } finally {
+      setSavingRetry(false);
     }
   };
 
@@ -233,18 +323,19 @@ export const PlateLookup: React.FC<Props> = ({
         <Text style={styles.buttonText}>
           {searching
             ? 'Buscando…'
-            : cachedForPlate
+            : cachedForPlate || unsavedForPlate
               ? 'Usar dados salvos da placa'
               : 'Buscar pela placa'}
         </Text>
       </PressableScale>
       <Text style={styles.hint}>
-        Preenche marca, modelo, ano e cor a partir da placa. Você confere
-        antes de salvar. Sem cadastro: 5 consultas de placa por mês
+        Preenche marca, modelo, ano e cor a partir da placa. Cada placa é
+        consultada uma única vez e os dados ficam salvos no banco. Sem
+        cadastro: 5 consultas de placa por mês
         {quotaRemaining != null
           ? ` — restam ${quotaRemaining}${quotaLimit != null ? ` de ${quotaLimit}` : ''} neste mês`
           : ''}
-        ; placa já consultada volta dos dados salvos.
+        .
       </Text>
 
       {quotaUsed && nextAvailableAt != null && (
@@ -268,9 +359,7 @@ export const PlateLookup: React.FC<Props> = ({
         <View style={styles.panel}>
           <View style={styles.panelTitleRow}>
             <Text style={styles.panelTitle} numberOfLines={1}>
-              {result?.plate === normalizedPlate && !cachedForPlate
-                ? 'Dados da placa'
-                : 'Dados da placa salvos'}
+              {`Dados da placa ${shown.plate}`}
             </Text>
             {shown.fipePrices.length > 0 && (
               <StatusPill label="FIPE sugerida · confirmar" tone="warning" />
@@ -278,7 +367,12 @@ export const PlateLookup: React.FC<Props> = ({
           </View>
           <Text style={styles.panelText}>{summaryLine(shown)}</Text>
           <Text style={styles.panelText}>
-            Consultado em {formatPlateDate(shown.lookedUpAt)}.
+            {unsavedByPlate[shown.plate] != null
+              ? `Consultada em ${formatPlateDate(shown.lookedUpAt)} — dados ainda não salvos no banco.`
+              : `Já consultada em ${formatPlateDate(shown.lookedUpAt)} — dados salvos, sem nova busca.`}
+            {!shownMatchesPlate
+              ? ' A placa do formulário foi alterada; buscar de novo consulta a nova placa.'
+              : ''}
             {shown.fipePrices.length > 0
               ? ` Versão FIPE sugerida: ${shown.fipePrices[0].model ?? ''}`
                 + `${shown.fipePrices[0].price ? ` · ${shown.fipePrices[0].price}` : ''}`
@@ -290,14 +384,32 @@ export const PlateLookup: React.FC<Props> = ({
               Campos preenchidos — confira e toque em salvar.
             </Text>
           )}
-          {cacheMissing && (
-            <Text style={styles.panelText}>
-              Falta ativar no banco: rode a migração 018_placa.sql no Supabase
-              uma vez só para gravar os dados e a cota do mês entre aparelhos.
-            </Text>
+          {unsavedByPlate[shown.plate] != null && (
+            <>
+              <Text style={styles.panelText}>
+                {cacheMissing
+                  ? 'Falta ativar no banco: rode a migração 018_placa.sql no '
+                    + 'Supabase uma vez só e depois toque em tentar salvar de '
+                    + 'novo. A placa não será consultada outra vez.'
+                  : 'A consulta deu certo, mas a gravação no banco falhou. '
+                    + 'Os dados estão guardados nesta tela e a placa não será '
+                    + 'consultada outra vez.'}
+              </Text>
+              <View style={styles.actionsRow}>
+                <PressableScale
+                  onPress={retrySave}
+                  disabled={savingRetry}
+                  style={[styles.applyBtn, savingRetry ? { opacity: 0.55 } : {}]}
+                >
+                  <Text style={styles.applyBtnText}>
+                    {savingRetry ? 'Salvando…' : 'Tentar salvar de novo'}
+                  </Text>
+                </PressableScale>
+              </View>
+            </>
           )}
 
-          {pending != null && (
+          {pending != null && shownMatchesPlate && (
             <>
               <Text style={styles.panelText}>
                 Alguns campos já estavam preenchidos com valores diferentes:

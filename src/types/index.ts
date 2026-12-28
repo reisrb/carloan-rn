@@ -69,6 +69,8 @@ export interface PlateQuotaState {
   nextAvailableAt: number | null;
   /** True when migration 018 has not run (state cannot persist). */
   cacheMissing: boolean;
+  /** True when the DB check itself failed: do not spend a lookup. */
+  verifyFailed: boolean;
 }
 
 export type MaintenanceStatus = 'pending' | 'done';

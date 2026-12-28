@@ -175,6 +175,7 @@ export const EditCarScreen: React.FC = () => {
         <View style={styles.plateLookupWrap}>
           <PlateLookup
             plate={licensePlate}
+            carId={financingId}
             fields={{ carName, brand, model, year, color }}
             savedLookup={plateLookup}
             onResult={setPlateLookup}
