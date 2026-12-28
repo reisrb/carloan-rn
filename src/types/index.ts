@@ -29,12 +29,14 @@ export interface Financing {
 }
 
 /**
- * Result of a plate lookup (Simples API via the consulta-placa
- * Edge Function), cached on the car row (migration 018) so seeing
- * the data again never costs another query. The FIPE block is only
- * a suggestion: it highlights a version in the FIPE picker and
- * never replaces a version the owner already chose — when the
- * level is 'probable' the owner must confirm the version.
+ * Result of a plate lookup (Falcon DataHub via the consulta-placa
+ * Edge Function), cached per user (plate_lookups) and on the car
+ * row (migration 018) so seeing the data again never spends the
+ * free plan's daily new-plate quota. Falcon returns brand/model/
+ * year/color/fuel/city/UF and a theft indication — no FIPE version
+ * tied to the plate, so the version is still confirmed by the
+ * owner in the FIPE picker (brand/model/year only highlight the
+ * likely candidates there).
  */
 export interface PlateLookup {
   /** Normalized plate the lookup was made for (no hyphen/space). */
@@ -50,37 +52,20 @@ export interface PlateLookup {
     city: string | null;
     state: string | null;
     type: string | null;
+    /** Theft indication reported by the provider, when present. */
+    theft: boolean | null;
   };
-  fipe: {
-    code: string | null;
-    name: string | null;
-    brand: string | null;
-    modelYear: number | null;
-    fuel: string | null;
-    price: number | null;
-    priceMonth: string | null;
-    level: 'exact' | 'probable';
-  } | null;
   lookedUpAt: number;
 }
 
-/**
- * The FIPE table entry matched to a car, plus the last fetched
- * reference value. The value is a table reference (with its
- * reference month), never realized spend.
- */
-export interface FipeInfo {
-  brandCode: number;
-  modelCode: number;
-  yearCode: string;
-  fipeCode: string | null;
-  brandName: string | null;
-  modelName: string;
-  modelYear: number | null;
-  fuel: string | null;
-  value: number | null;
-  referenceMonth: string | null;
-  updatedAt: number | null;
+/** Daily new-plate quota state shown before the owner tries. */
+export interface PlateQuotaState {
+  /** Cached lookup for the typed plate, if it was consulted before. */
+  cached: PlateLookup | null;
+  /** Epoch ms when a new plate may be consulted again, if quota is used. */
+  nextAvailableAt: number | null;
+  /** True when migration 018 has not run (state cannot persist). */
+  cacheMissing: boolean;
 }
 
 export type MaintenanceStatus = 'pending' | 'done';

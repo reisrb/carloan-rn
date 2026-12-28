@@ -182,20 +182,30 @@ export const FipeCard: React.FC<Props> = ({
 
   const rateLabel = `${String(effectiveRate).replace('.', ',')}%`;
 
-  // FIPE version suggested by the plate lookup (cached on the car).
-  // It only highlights a candidate in the picker below and is
-  // labelled when the match is 'probable'; it NEVER replaces a
-  // version the owner already chose.
-  const plateSuggestion = car.plateLookup?.fipe ?? null;
-  const suggestionDiffers = plateSuggestion?.code != null
-    && fipe?.fipeCode != null
-    && plateSuggestion.code !== fipe.fipeCode;
+  // Plate lookup (Falcon) brings brand/model/year, not a FIPE
+  // version: it only highlights the likely candidates in the
+  // picker below (token overlap with the looked-up model), and
+  // the owner always confirms. It NEVER replaces a chosen version.
+  const plateVehicle = car.plateLookup?.vehicle ?? null;
+  const plateTokens = useMemo(() => {
+    const text = `${plateVehicle?.model ?? ''} ${plateVehicle?.version ?? ''}`
+      .toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    return [...new Set(text.split(/[^a-z0-9]+/).filter(t => t.length >= 2))];
+  }, [plateVehicle?.model, plateVehicle?.version]);
+  const plateScore = (name: string): number => {
+    const normalized = name.toLowerCase().normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+    return plateTokens.filter(t => normalized.includes(t)).length;
+  };
   const orderedCandidates = useMemo(() => {
-    if (!candidates || !plateSuggestion?.code) return candidates;
+    if (!candidates || plateTokens.length === 0) return candidates;
     return [...candidates].sort((a, b) =>
-      Number(b.fipeCode === plateSuggestion.code)
-      - Number(a.fipeCode === plateSuggestion.code));
-  }, [candidates, plateSuggestion?.code]);
+      plateScore(b.modelName) - plateScore(a.modelName) || b.score - a.score);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [candidates, plateTokens]);
+  const bestPlateScore = orderedCandidates?.length
+    ? plateScore(orderedCandidates[0].modelName)
+    : 0;
 
   return (
     <>
@@ -220,13 +230,14 @@ export const FipeCard: React.FC<Props> = ({
               Escolha a versão deste carro na tabela FIPE para ver o valor de
               referência e a previsão do próximo IPVA.
             </Text>
-            {plateSuggestion?.name && (
+            {plateVehicle?.model && (
               <Text style={styles.caption}>
-                Pela placa, a versão sugerida é {plateSuggestion.name}
-                {plateSuggestion.code ? ` (código ${plateSuggestion.code})` : ''}
-                {plateSuggestion.level === 'probable'
-                  ? ' — ligação provável, confirme a versão ao escolher.'
-                  : ' — ela vem destacada ao escolher.'}
+                Pela placa: {[plateVehicle.brand, plateVehicle.model]
+                  .filter(Boolean).join(' ')}
+                {plateVehicle.modelYear ?? plateVehicle.year
+                  ? ` ${plateVehicle.modelYear ?? plateVehicle.year}` : ''}
+                {' '}— as versões mais parecidas vêm destacadas ao escolher,
+                e você confirma qual é a do seu carro.
               </Text>
             )}
             {!readOnly && (
@@ -253,14 +264,6 @@ export const FipeCard: React.FC<Props> = ({
               Tabela FIPE{fipe.referenceMonth ? ` · ${fipe.referenceMonth}` : ''}
               {fipe.fipeCode ? ` · código ${fipe.fipeCode}` : ''}
             </Text>
-            {suggestionDiffers && plateSuggestion?.name && (
-              <Text style={styles.caption}>
-                A busca pela placa sugeriu outra versão ({plateSuggestion.name}
-                {plateSuggestion.code ? `, código ${plateSuggestion.code}` : ''}).
-                A sua escolha atual foi mantida — toque em “Trocar versão”
-                para conferir.
-              </Text>
-            )}
           </>
         )}
 
@@ -401,14 +404,9 @@ export const FipeCard: React.FC<Props> = ({
                         <Text style={styles.candidateName} numberOfLines={2}>
                           {candidate.modelName}
                         </Text>
-                        {plateSuggestion?.code != null
-                          && candidate.fipeCode === plateSuggestion.code ? (
-                            <StatusPill
-                              label={plateSuggestion.level === 'probable'
-                                ? 'Pela placa · confirmar'
-                                : 'Pela placa'}
-                              tone={plateSuggestion.level === 'probable' ? 'warning' : 'success'}
-                            />
+                        {plateTokens.length > 0 && bestPlateScore > 0
+                          && plateScore(candidate.modelName) === bestPlateScore ? (
+                            <StatusPill label="Pela placa · confirmar" tone="warning" />
                           ) : index === 0 && candidate.score >= 4 ? (
                             <StatusPill label="EX · provável" tone="warning" />
                           ) : null}

@@ -49,7 +49,6 @@ export const EditCarScreen: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [members, setMembers] = useState<FinancingMember[]>([]);
   const [plateLookup, setPlateLookup] = useState<PlateLookupResult | null>(null);
-  const [plateCacheMissing, setPlateCacheMissing] = useState(false);
 
   useFocusEffect(useCallback(() => {
     Promise.all([financingService.getById(financingId), sharingService.getMembers(financingId)])
@@ -115,7 +114,6 @@ export const EditCarScreen: React.FC = () => {
       if (result === 'plate-missing' && lookupForPlate) {
         // Migration 018 has not run yet: the car saved, only the
         // cached lookup could not be kept. Stay and show the note.
-        setPlateCacheMissing(true);
         showAlert(
           'Carro salvo',
           'Falta ativar no banco: rode a migração 018_placa.sql no Supabase uma vez só para os dados da placa ficarem salvos com o carro.',
@@ -179,7 +177,6 @@ export const EditCarScreen: React.FC = () => {
             plate={licensePlate}
             fields={{ carName, brand, model, year, color }}
             savedLookup={plateLookup}
-            cacheMissing={plateCacheMissing}
             onResult={setPlateLookup}
             onApply={applyPlateFields}
           />

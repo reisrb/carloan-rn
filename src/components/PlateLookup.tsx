@@ -1,9 +1,11 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useTheme, Theme, formatBRL } from '../theme';
+import { useTheme, Theme } from '../theme';
 import { PlateLookup as PlateLookupResult } from '../types';
-import { isValidPlate, normalizePlate, plateService } from '../services/plateService';
+import {
+  PlateLookupError, formatPlateDate, isValidPlate, normalizePlate, plateService,
+} from '../services/plateService';
 import { showAlert } from '../utils/dialogs';
 import { PressableScale, StatusPill } from './ui';
 
@@ -23,9 +25,7 @@ interface Props {
   fields: PlateFormFields;
   /** Lookup already saved with the car, shown without a new query. */
   savedLookup?: PlateLookupResult | null;
-  /** True when migration 018 has not run yet (result cannot be cached). */
-  cacheMissing?: boolean;
-  /** Receives every successful lookup so the parent can cache it on save. */
+  /** Receives every lookup result so the parent can cache it on save. */
   onResult: (result: PlateLookupResult) => void;
   /** Applies the looked-up values to the form (never saves by itself). */
   onApply: (fields: Partial<PlateFormFields>) => void;
@@ -82,23 +82,23 @@ function summaryLine(result: PlateLookupResult): string {
 }
 
 /**
- * "Buscar pela placa" button + result panel for the car form.
+ * "Buscar pela placa" button + result/quota panel for the car form.
  *
- * Safety rules:
- * - Runs only on tap (each lookup costs R$ 0,10); opening the form
- *   never searches. A lookup already saved with the car is shown
- *   from cache, with no new query.
- * - Fills the form but never saves: the owner reviews and saves.
+ * Daily-quota rules (Falcon free plan, ~1 new plate/day):
+ * - Before trying, the panel reads our cache/quota state: a plate
+ *   already consulted shows the saved info (with the lookup date)
+ *   and applies it with no API call; a new plate while today's
+ *   quota is used shows the day it frees up and the button stays
+ *   disabled — the API is never called in vain.
+ * - The lookup runs only on tap, fills the form and never saves:
+ *   the owner reviews and saves.
  * - A field already typed with a different value is never
  *   overwritten silently — the panel shows current vs. plate
  *   values and the owner picks "Aplicar dados da placa" or
  *   "Manter os meus". Empty fields are filled right away.
- * - The FIPE suggestion is reported to the parent to cache; it
- *   only highlights a version in the FIPE picker later, and a
- *   'probable' match is labelled as needing confirmation.
  */
 export const PlateLookup: React.FC<Props> = ({
-  plate, fields, savedLookup, cacheMissing, onResult, onApply,
+  plate, fields, savedLookup, onResult, onApply,
 }) => {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
@@ -106,18 +106,67 @@ export const PlateLookup: React.FC<Props> = ({
   const [result, setResult] = useState<PlateLookupResult | null>(null);
   const [pending, setPending] = useState<Partial<PlateFormFields> | null>(null);
   const [applied, setApplied] = useState(false);
+  const [cached, setCached] = useState<PlateLookupResult | null>(null);
+  const [nextAvailableAt, setNextAvailableAt] = useState<number | null>(null);
+  const [cacheMissing, setCacheMissing] = useState(false);
 
+  const normalizedPlate = normalizePlate(plate);
   const plateValid = isValidPlate(plate);
   const savedMatchesPlate = savedLookup != null
-    && savedLookup.plate === normalizePlate(plate);
-  // A result only shows while the plate field still holds the
-  // plate it was looked up for.
-  const shown = result?.plate === normalizePlate(plate)
-    ? result
+    && savedLookup.plate === normalizedPlate;
+  const cachedForPlate = cached?.plate === normalizedPlate
+    ? cached
     : savedMatchesPlate ? savedLookup : null;
+  // A fresh result only shows while the plate field still holds
+  // the plate it was looked up for.
+  const shown = result?.plate === normalizedPlate ? result : cachedForPlate;
+  const quotaUsed = cachedForPlate == null
+    && result?.plate !== normalizedPlate
+    && nextAvailableAt != null
+    && nextAvailableAt > Date.now();
+
+  // Read cache/quota state (our tables only, no Falcon call)
+  // whenever a complete plate is typed.
+  useEffect(() => {
+    if (!plateValid) {
+      setCached(null);
+      return;
+    }
+    let cancelled = false;
+    plateService.getState(normalizedPlate)
+      .then(state => {
+        if (cancelled) return;
+        setCached(state.cached);
+        setNextAvailableAt(state.nextAvailableAt);
+        setCacheMissing(state.cacheMissing);
+      })
+      .catch(() => null);
+    return () => { cancelled = true; };
+  }, [normalizedPlate, plateValid]);
+
+  const applyResult = (found: PlateLookupResult) => {
+    onResult(found);
+    const proposed = proposedFields(found);
+    const conflicts: Partial<PlateFormFields> = {};
+    const fillNow: Partial<PlateFormFields> = {};
+    (Object.keys(proposed) as (keyof PlateFormFields)[]).forEach(key => {
+      const current = fields[key].trim();
+      const next = proposed[key] ?? '';
+      if (!current) fillNow[key] = next;
+      else if (normalize(current) !== normalize(next)) conflicts[key] = next;
+    });
+    if (Object.keys(fillNow).length > 0) onApply(fillNow);
+    if (Object.keys(conflicts).length > 0) {
+      setPending(conflicts);
+      setApplied(false);
+    } else {
+      setPending(null);
+      setApplied(true);
+    }
+  };
 
   const search = async () => {
-    if (searching) return;
+    if (searching || quotaUsed) return;
     if (!plateValid) {
       showAlert(
         'Placa inválida',
@@ -125,29 +174,27 @@ export const PlateLookup: React.FC<Props> = ({
       );
       return;
     }
+    // Already consulted: apply the saved info, no API call.
+    if (cachedForPlate) {
+      setResult(cachedForPlate);
+      applyResult(cachedForPlate);
+      return;
+    }
     setSearching(true);
     setPending(null);
     setApplied(false);
     try {
-      const found = await plateService.lookup(plate);
+      const { result: found, cacheMissing: missing, nextAvailableAt: next } =
+        await plateService.lookup(plate);
       setResult(found);
-      onResult(found);
-      const proposed = proposedFields(found);
-      const conflicts: Partial<PlateFormFields> = {};
-      const fillNow: Partial<PlateFormFields> = {};
-      (Object.keys(proposed) as (keyof PlateFormFields)[]).forEach(key => {
-        const current = fields[key].trim();
-        const next = proposed[key] ?? '';
-        if (!current) fillNow[key] = next;
-        else if (normalize(current) !== normalize(next)) conflicts[key] = next;
-      });
-      if (Object.keys(fillNow).length > 0) onApply(fillNow);
-      if (Object.keys(conflicts).length > 0) {
-        setPending(conflicts);
-      } else {
-        setApplied(true);
-      }
+      setCached(found);
+      setCacheMissing(missing);
+      if (next != null) setNextAvailableAt(next);
+      applyResult(found);
     } catch (e: any) {
+      if (e instanceof PlateLookupError && e.code === 'DAILY_QUOTA_USED') {
+        setNextAvailableAt(e.nextAvailableAt);
+      }
       showAlert('Busca pela placa', e?.message ?? 'Não consegui buscar agora. Tente de novo.');
     } finally {
       setSearching(false);
@@ -164,8 +211,8 @@ export const PlateLookup: React.FC<Props> = ({
     <View style={styles.wrap}>
       <PressableScale
         onPress={search}
-        disabled={searching}
-        style={[styles.button, searching ? { opacity: 0.6 } : {}]}
+        disabled={searching || quotaUsed}
+        style={[styles.button, searching || quotaUsed ? { opacity: 0.55 } : {}]}
         accessibilityLabel="Buscar pela placa"
       >
         {searching ? (
@@ -174,39 +221,55 @@ export const PlateLookup: React.FC<Props> = ({
           <Ionicons name="search-outline" size={17} color={theme.text} />
         )}
         <Text style={styles.buttonText}>
-          {searching ? 'Buscando…' : 'Buscar pela placa'}
+          {searching
+            ? 'Buscando…'
+            : cachedForPlate
+              ? 'Usar dados salvos da placa'
+              : 'Buscar pela placa'}
         </Text>
       </PressableScale>
       <Text style={styles.hint}>
         Preenche marca, modelo, ano e cor a partir da placa. Você confere
-        antes de salvar.
+        antes de salvar. Plano grátis: 1 placa nova por dia; placa já
+        consultada volta dos dados salvos.
       </Text>
+
+      {quotaUsed && nextAvailableAt != null && (
+        <View style={styles.panel}>
+          <View style={styles.panelTitleRow}>
+            <Text style={styles.panelTitle} numberOfLines={1}>
+              Consulta de hoje já feita
+            </Text>
+            <StatusPill label="Cota do dia usada" tone="warning" />
+          </View>
+          <Text style={styles.panelText}>
+            A consulta de placa nova de hoje já foi feita. Você pode consultar
+            outra placa a partir de {formatPlateDate(nextAvailableAt)}. Se
+            esta placa já foi consultada antes, os dados salvos aparecem aqui
+            sem gastar consulta.
+          </Text>
+        </View>
+      )}
 
       {shown != null && (
         <View style={styles.panel}>
           <View style={styles.panelTitleRow}>
             <Text style={styles.panelTitle} numberOfLines={1}>
-              {result ? 'Dados da placa' : 'Dados da placa salvos'}
+              {result?.plate === normalizedPlate && !cachedForPlate
+                ? 'Dados da placa'
+                : 'Dados da placa salvos'}
             </Text>
-            {shown.fipe?.level === 'probable' && (
-              <StatusPill label="FIPE provável · confirmar" tone="warning" />
-            )}
-            {shown.fipe?.level === 'exact' && (
-              <StatusPill label="FIPE exata" tone="success" />
+            {shown.vehicle.theft === true && (
+              <StatusPill label="Indício de roubo" tone="danger" />
             )}
           </View>
           <Text style={styles.panelText}>{summaryLine(shown)}</Text>
-          {shown.fipe?.name && (
-            <Text style={styles.panelText}>
-              Versão FIPE sugerida: {shown.fipe.name}
-              {shown.fipe.code ? ` · código ${shown.fipe.code}` : ''}
-              {shown.fipe.price != null ? ` · ${formatBRL(shown.fipe.price)}` : ''}
-              {shown.fipe.level === 'probable'
-                ? ' — ligação provável, confirme a versão no card FIPE em Gastos.'
-                : ' — ela vem destacada no card FIPE em Gastos para você confirmar.'}
-            </Text>
-          )}
-          {applied && result != null && (
+          <Text style={styles.panelText}>
+            Consultado em {formatPlateDate(shown.lookedUpAt)}. A versão na
+            tabela FIPE você confirma no card FIPE em Gastos, com marca,
+            modelo e ano já preenchidos.
+          </Text>
+          {applied && (
             <Text style={styles.panelText}>
               Campos preenchidos — confira e toque em salvar.
             </Text>
@@ -214,7 +277,7 @@ export const PlateLookup: React.FC<Props> = ({
           {cacheMissing && (
             <Text style={styles.panelText}>
               Falta ativar no banco: rode a migração 018_placa.sql no Supabase
-              uma vez só para os dados da placa ficarem salvos com o carro.
+              uma vez só para gravar os dados e a cota do dia entre aparelhos.
             </Text>
           )}
 
