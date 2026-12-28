@@ -15,6 +15,7 @@ import { ipvaService, isIpvaTableMissing } from '../services/ipvaService';
 import { licensingService, isLicensingTableMissing } from '../services/licensingService';
 import { formatDate } from '../utils/date';
 import { ExportSheet } from '../components/ExportSheet';
+import { FipeCard } from '../components/FipeCard';
 import { RootStackParamList, TAB_BAR_BOTTOM_OFFSET } from '../navigation';
 import { FabPlus, PressableScale, StatusPill, TopPill, TopPillButton } from '../components/ui';
 import { AnimatedBar, AnimatedProgress, CountUpText, FadeInUp, SkeletonScreen } from '../components/animations';
@@ -241,8 +242,34 @@ export const ExpensesScreen: React.FC = () => {
           <CountUpText style={styles.heroValue} value={monthly} format={formatBRL} />
         </View></FadeInUp>
 
-        <Text style={styles.sectionHeader}>IPVA</Text>
+        <Text style={styles.sectionHeader}>FIPE E PREVISÃO</Text>
         <FadeInUp index={2}>
+          <FipeCard
+            car={car}
+            readOnly={readOnly ?? false}
+            ipvas={ipvas}
+            licensings={licensings}
+            onCreateIpva={(year, estimatedTotal) => navigation.navigate('Ipva', {
+              financingId,
+              readOnly: readOnly ?? false,
+              startCreate: true,
+              createYear: year,
+              createTotal: estimatedTotal,
+              createEstimated: true,
+            })}
+            onCreateLicensing={(year, estimatedAmount) => navigation.navigate('Licensing', {
+              financingId,
+              readOnly: readOnly ?? false,
+              startCreate: true,
+              createYear: year,
+              createAmount: estimatedAmount,
+              createEstimated: true,
+            })}
+          />
+        </FadeInUp>
+
+        <Text style={styles.sectionHeader}>IPVA</Text>
+        <FadeInUp index={3}>
           <PressableScale
             onPress={() => navigation.navigate('Ipva', {
               financingId,
@@ -323,7 +350,7 @@ export const ExpensesScreen: React.FC = () => {
         </FadeInUp>
 
         <Text style={styles.sectionHeader}>LICENCIAMENTO</Text>
-        <FadeInUp index={3}>
+        <FadeInUp index={4}>
           <PressableScale
             onPress={() => navigation.navigate('Licensing', {
               financingId,
