@@ -13,7 +13,7 @@ import { licensingDueDate, suggestedLicensingYear } from '../utils/licensingCale
 import { formatDate, parseDate } from '../utils/date';
 import { showAlert, showConfirm } from '../utils/dialogs';
 import { CurrencyInput } from './CurrencyInput';
-import { PressableScale, SheetModal } from './ui';
+import { PressableScale, SheetModal, StatusPill } from './ui';
 
 interface Props {
   visible: boolean;
@@ -22,6 +22,11 @@ interface Props {
   carPlate: string;
   existing: Licensing | null;
   existingYears: number[];
+  /** Prefill when creating from the estimate — fully editable. */
+  initialYear?: number;
+  initialCents?: number;
+  /** True when the prefilled value is an estimate (labelled in UI). */
+  estimated?: boolean;
   onClose: () => void;
   onSaved: () => void;
 }
@@ -41,7 +46,8 @@ const dateMask = (t: string): string => {
  * editable, paid amount/date work like an IPVA installment.
  */
 export const LicensingSheet: React.FC<Props> = ({
-  visible, financingId, carPlate, existing, existingYears, onClose, onSaved,
+  visible, financingId, carPlate, existing, existingYears,
+  initialYear, initialCents, estimated, onClose, onSaved,
 }) => {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
@@ -72,9 +78,11 @@ export const LicensingSheet: React.FC<Props> = ({
       setPaidDateText(existing.paidDate != null ? formatDate(existing.paidDate) : formatDate(Date.now()));
       setNote(existing.note ?? '');
     } else {
-      const y = suggestedLicensingYear(carPlateFinal);
+      // Creating: an estimate prefill (year + value) is just a
+      // starting point — every field stays editable before saving.
+      const y = initialYear ?? suggestedLicensingYear(carPlateFinal);
       setYearText(String(y));
-      setCents(0);
+      setCents(initialCents ?? 0);
       setDueTouched(false);
       setDueDateText(carPlateFinal != null ? formatDate(licensingDueDate(y, carPlateFinal)) : '');
       setPaidDateText(formatDate(Date.now()));
@@ -169,6 +177,19 @@ export const LicensingSheet: React.FC<Props> = ({
           </TouchableOpacity>
         </View>
         <ScrollView contentContainerStyle={[styles.body, contentStyle]} keyboardShouldPersistTaps="handled">
+          {estimated && !existing && (
+            <View style={styles.card}>
+              <View style={styles.estimatedRow}>
+                <Text style={styles.estimatedTitle}>Valor estimado</Text>
+                <StatusPill label="Estimado" tone="warning" />
+              </View>
+              <Text style={styles.caption}>
+                Valor baseado no último licenciamento cadastrado. Altere o valor
+                ou o ano se o valor real for outro — ao salvar, vira o
+                licenciamento cadastrado do ano, sem selo de estimado.
+              </Text>
+            </View>
+          )}
           <View style={styles.card}>
             <Text style={styles.inputLabel}>Ano</Text>
             <TextInput
@@ -299,6 +320,8 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   chipText: { fontSize: 15, fontWeight: '700', color: theme.textSecondary },
   chipTextActive: { color: theme.onPrimary },
   caption: { fontSize: 12, lineHeight: 17, color: theme.textSecondary },
+  estimatedRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minWidth: 0 },
+  estimatedTitle: { flexShrink: 1, fontSize: 15, fontWeight: '800', color: theme.text },
   saveBtn: { backgroundColor: theme.primary, borderRadius: 999, paddingVertical: 17, alignItems: 'center', marginTop: 4 },
   saveBtnText: { fontSize: 16, fontWeight: '800', color: theme.onPrimary },
   actionWrap: { alignItems: 'center', paddingVertical: 10 },

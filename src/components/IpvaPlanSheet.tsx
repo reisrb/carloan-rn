@@ -21,6 +21,11 @@ interface Props {
   carPlate: string;
   existing: Ipva | null;
   existingYears: number[];
+  /** Prefill when creating from the FIPE estimate — fully editable. */
+  initialYear?: number;
+  initialTotalCents?: number;
+  /** True when the prefilled total is an estimate (labelled in UI). */
+  estimated?: boolean;
   onClose: () => void;
   onSaved: () => void;
 }
@@ -37,7 +42,8 @@ const COUNT_OPTIONS = [1, 2, 3, 4, 5];
  * installments are preserved exactly when editing.
  */
 export const IpvaPlanSheet: React.FC<Props> = ({
-  visible, financingId, carPlate, existing, existingYears, onClose, onSaved,
+  visible, financingId, carPlate, existing, existingYears,
+  initialYear, initialTotalCents, estimated, onClose, onSaved,
 }) => {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
@@ -76,11 +82,14 @@ export const IpvaPlanSheet: React.FC<Props> = ({
       setInstallmentCents(Math.round((unpaid?.amount
         ?? existing.totalAmount / Math.max(1, existing.installments.length)) * 100));
     } else {
-      setYearText(String(suggestedIpvaYear()));
+      // Creating: an estimate prefill (year + total) is just a
+      // starting point — every field stays editable before saving.
+      const total = initialTotalCents ?? 0;
+      setYearText(String(initialYear ?? suggestedIpvaYear()));
       setFinal(null);
       setCount(5);
-      setTotalCents(0);
-      setInstallmentCents(0);
+      setTotalCents(total);
+      setInstallmentCents(total > 0 ? Math.round(total / 5) : 0);
     }
     // Prefill once per opening; carPlateFinal is read at that moment so a
     // plate change is picked up on the next opening.
@@ -212,6 +221,19 @@ export const IpvaPlanSheet: React.FC<Props> = ({
           </TouchableOpacity>
         </View>
         <ScrollView contentContainerStyle={[styles.body, contentStyle]} keyboardShouldPersistTaps="handled">
+          {estimated && !existing && (
+            <View style={styles.card}>
+              <View style={styles.estimatedRow}>
+                <Text style={styles.estimatedTitle}>Valor estimado</Text>
+                <StatusPill label="Estimado" tone="warning" />
+              </View>
+              <Text style={styles.caption}>
+                Total calculado pela tabela FIPE. Altere o valor total, as parcelas
+                ou o ano se o valor real for outro — ao salvar, vira o IPVA
+                cadastrado do ano, sem selo de estimado.
+              </Text>
+            </View>
+          )}
           <View style={styles.card}>
             <Text style={styles.inputLabel}>Ano</Text>
             <TextInput
@@ -358,6 +380,8 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   chipText: { fontSize: 15, fontWeight: '700', color: theme.textSecondary },
   chipTextActive: { color: theme.onPrimary },
   caption: { fontSize: 12, lineHeight: 17, color: theme.textSecondary },
+  estimatedRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minWidth: 0 },
+  estimatedTitle: { flexShrink: 1, fontSize: 15, fontWeight: '800', color: theme.text },
   previewTitle: { fontSize: 12, fontWeight: '800', letterSpacing: 0.6, color: theme.textSecondary },
   previewRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 },
   previewNumber: { flex: 1, minWidth: 0, fontSize: 15, fontWeight: '600', color: theme.text },

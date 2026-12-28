@@ -36,8 +36,16 @@ export type RootStackParamList = {
   EditCar: { financingId: string };
   CarDetails: { financingId: string; readOnly?: boolean; ownerUsername?: string };
   MonthlyExpenses: { financingId: string; readOnly?: boolean };
-  Ipva: { financingId: string; readOnly?: boolean; startCreate?: boolean };
-  Licensing: { financingId: string; readOnly?: boolean; startCreate?: boolean };
+  Ipva: {
+    financingId: string; readOnly?: boolean; startCreate?: boolean;
+    /** Prefill for a new year from the FIPE estimate (editable). */
+    createYear?: number; createTotal?: number; createEstimated?: boolean;
+  };
+  Licensing: {
+    financingId: string; readOnly?: boolean; startCreate?: boolean;
+    /** Prefill for a new year from the estimate (editable). */
+    createYear?: number; createAmount?: number; createEstimated?: boolean;
+  };
   Fuel: { financingId: string; readOnly?: boolean; currentKm?: number };
   Report: { financingId: string };
   Simulation: { financingId: string };

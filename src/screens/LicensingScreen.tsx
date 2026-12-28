@@ -33,13 +33,16 @@ export const LicensingScreen: React.FC = () => {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<Nav>();
   const route = useRoute<Route>();
-  const { financingId, readOnly, startCreate } = route.params;
+  const { financingId, readOnly, startCreate, createYear, createAmount, createEstimated } = route.params;
 
   const [items, setItems] = useState<Licensing[]>([]);
   const [carPlate, setCarPlate] = useState('');
   const [loading, setLoading] = useState(true);
   const [tableMissing, setTableMissing] = useState(false);
-  const [sheet, setSheet] = useState<{ existing: Licensing | null } | null>(null);
+  const [sheet, setSheet] = useState<{
+    existing: Licensing | null;
+    prefill?: { year: number; cents: number; estimated: boolean };
+  } | null>(null);
   const autoOpened = useRef(false);
 
   const load = useCallback(async () => {
@@ -51,16 +54,30 @@ export const LicensingScreen: React.FC = () => {
       setItems(list);
       setCarPlate(car?.licensePlate ?? '');
       setTableMissing(false);
-      if (startCreate && !autoOpened.current && list.length === 0 && !readOnly) {
+      // Auto-open the create form only for a year with NOTHING
+      // registered — a registered year is never estimated over.
+      const createYearFree = createYear == null
+        ? list.length === 0
+        : !list.some(i => i.year === createYear);
+      if (startCreate && !autoOpened.current && createYearFree && !readOnly) {
         autoOpened.current = true;
-        setSheet({ existing: null });
+        setSheet({
+          existing: null,
+          prefill: createYear != null
+            ? {
+                year: createYear,
+                cents: Math.round((createAmount ?? 0) * 100),
+                estimated: createEstimated ?? false,
+              }
+            : undefined,
+        });
       }
     } catch (e) {
       if (isLicensingTableMissing(e)) setTableMissing(true);
     } finally {
       setLoading(false);
     }
-  }, [financingId, readOnly, startCreate]);
+  }, [financingId, readOnly, startCreate, createYear, createAmount, createEstimated]);
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
@@ -195,6 +212,9 @@ export const LicensingScreen: React.FC = () => {
         carPlate={carPlate}
         existing={sheet?.existing ?? null}
         existingYears={items.map(i => i.year)}
+        initialYear={sheet?.prefill?.year}
+        initialCents={sheet?.prefill?.cents}
+        estimated={sheet?.prefill?.estimated ?? false}
         onClose={() => setSheet(null)}
         onSaved={() => { setSheet(null); load(); }}
       />
