@@ -151,7 +151,7 @@ const TabIcon: React.FC<{
   }, [focused, reduced, scale]);
   return (
     <Animated.View style={{ transform: [{ scale }] }}>
-      <Ionicons name={name} size={20} color={color} />
+      <Ionicons name={name} size={25} color={color} />
     </Animated.View>
   );
 };
@@ -386,7 +386,7 @@ const makeTabStyles = (theme: Theme) => StyleSheet.create({
   slot: { flex: 1 },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 1, paddingVertical: 4 },
   iconPill: {
-    width: 46, height: 30, alignItems: 'center', justifyContent: 'center',
+    width: 52, height: 34, alignItems: 'center', justifyContent: 'center',
     borderRadius: 999,
   },
   iconPillActive: { backgroundColor: theme.cardElevated },
