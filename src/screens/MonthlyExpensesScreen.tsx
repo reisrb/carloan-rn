@@ -63,7 +63,7 @@ export const MonthlyExpensesScreen: React.FC = () => {
             <FadeInUp index={0}><View style={styles.empty}>
               <Ionicons name="repeat-outline" size={52} color={theme.textTertiary} />
               <Text style={styles.emptyTitle}>Nenhum gasto mensal</Text>
-              <Text style={styles.emptySub}>Cadastre seguro, IPVA, estacionamento e outros custos recorrentes.</Text>
+              <Text style={styles.emptySub}>Cadastre seguro, estacionamento e outros custos recorrentes. IPVA e licenciamento têm seção própria em Gastos.</Text>
             </View></FadeInUp>
           ) : (
             <>

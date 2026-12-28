@@ -20,6 +20,7 @@ import { EditCarScreen } from '../screens/EditCarScreen';
 import { CarDetailsScreen } from '../screens/CarDetailsScreen';
 import { MonthlyExpensesScreen } from '../screens/MonthlyExpensesScreen';
 import { IpvaScreen } from '../screens/IpvaScreen';
+import { LicensingScreen } from '../screens/LicensingScreen';
 import { FuelScreen } from '../screens/FuelScreen';
 import { ReportScreen } from '../screens/ReportScreen';
 import { SimulationScreen } from '../screens/SimulationScreen';
@@ -36,6 +37,7 @@ export type RootStackParamList = {
   CarDetails: { financingId: string; readOnly?: boolean; ownerUsername?: string };
   MonthlyExpenses: { financingId: string; readOnly?: boolean };
   Ipva: { financingId: string; readOnly?: boolean; startCreate?: boolean };
+  Licensing: { financingId: string; readOnly?: boolean; startCreate?: boolean };
   Fuel: { financingId: string; readOnly?: boolean; currentKm?: number };
   Report: { financingId: string };
   Simulation: { financingId: string };
@@ -324,6 +326,7 @@ export const AppNavigator = () => {
         <Stack.Screen name="CarDetails" component={CarDetailsScreen} />
         <Stack.Screen name="MonthlyExpenses" component={MonthlyExpensesScreen} />
         <Stack.Screen name="Ipva" component={IpvaScreen} />
+        <Stack.Screen name="Licensing" component={LicensingScreen} />
         <Stack.Screen name="Fuel" component={FuelScreen} />
         <Stack.Screen name="Report" component={ReportScreen} />
         <Stack.Screen name="Simulation" component={SimulationScreen} />

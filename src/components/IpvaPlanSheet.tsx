@@ -28,8 +28,10 @@ interface Props {
 const COUNT_OPTIONS = [1, 2, 3, 4, 5];
 
 /**
- * Create/edit an IPVA plan: year, plate final (prefilled from the car's
- * plate, manual when the car has none), total and/or installment value
+ * Create/edit an IPVA plan: year, total and/or installment value.
+ * The plate final is never a form field when the car has a plate —
+ * it comes from the car's registration automatically (manual chips
+ * only when the car has no plate).
  * (each derives the other) and 1-5 installments whose due dates are
  * generated from the SP calendar for that plate final. Paid
  * installments are preserved exactly when editing.
@@ -48,6 +50,9 @@ export const IpvaPlanSheet: React.FC<Props> = ({
   const [saving, setSaving] = useState(false);
 
   const carPlateFinal = plateFinal(carPlate);
+  // With a plate registered the final always follows the car; the
+  // manual state below only exists for cars without a plate.
+  const effectiveFinal = carPlateFinal ?? final;
   const year = parseInt(yearText, 10);
   const yearValid = Number.isFinite(year) && year >= 2020 && year <= 2100;
 
@@ -64,7 +69,7 @@ export const IpvaPlanSheet: React.FC<Props> = ({
     if (!visible) return;
     if (existing) {
       setYearText(String(existing.year));
-      setFinal(existing.plateFinal ?? carPlateFinal);
+      setFinal(carPlateFinal == null ? existing.plateFinal : null);
       setCount(Math.max(1, existing.installments.length));
       setTotalCents(Math.round(existing.totalAmount * 100));
       const unpaid = existing.installments.find(i => i.paidDate == null);
@@ -72,7 +77,7 @@ export const IpvaPlanSheet: React.FC<Props> = ({
         ?? existing.totalAmount / Math.max(1, existing.installments.length)) * 100));
     } else {
       setYearText(String(suggestedIpvaYear()));
-      setFinal(carPlateFinal);
+      setFinal(null);
       setCount(5);
       setTotalCents(0);
       setInstallmentCents(0);
@@ -105,8 +110,8 @@ export const IpvaPlanSheet: React.FC<Props> = ({
 
   /** Preview rows: paid ones preserved, unpaid split the remaining total. */
   const preview = useMemo(() => {
-    if (!yearValid || final == null) return [];
-    const dueDates = ipvaDueDates(year, final, count);
+    if (!yearValid || effectiveFinal == null) return [];
+    const dueDates = ipvaDueDates(year, effectiveFinal, count);
     const remainingCents = totalCents - paidSumCents;
     const base = unpaidCount > 0 ? Math.floor(remainingCents / unpaidCount) : 0;
     let unpaidSeen = 0;
@@ -125,11 +130,11 @@ export const IpvaPlanSheet: React.FC<Props> = ({
         : base;
       return { number, dueDate: dueDates[idx], paid: false, amountCents };
     });
-  }, [yearValid, year, final, count, totalCents, paidSumCents, unpaidCount, paidExisting]);
+  }, [yearValid, year, effectiveFinal, count, totalCents, paidSumCents, unpaidCount, paidExisting]);
 
   const save = async () => {
     if (!yearValid) { showAlert('Erro', 'Informe o ano do IPVA.'); return; }
-    if (final == null) { showAlert('Erro', 'Escolha o final da placa para calcular os vencimentos.'); return; }
+    if (effectiveFinal == null) { showAlert('Erro', 'Cadastre a placa do carro ou escolha o final da placa para calcular os vencimentos.'); return; }
     if (totalCents <= 0) { showAlert('Erro', 'Informe o valor total ou o valor da parcela.'); return; }
     if (!existing && existingYears.includes(year)) {
       showAlert('IPVA já cadastrado', `Já existe um IPVA de ${year} para este carro. Edite o existente.`);
@@ -163,7 +168,7 @@ export const IpvaPlanSheet: React.FC<Props> = ({
         financingId,
         year,
         totalAmount: totalCents / 100,
-        plateFinal: final,
+        plateFinal: effectiveFinal,
         installments,
       });
       onSaved();
@@ -191,7 +196,7 @@ export const IpvaPlanSheet: React.FC<Props> = ({
     );
   };
 
-  const dueDay = yearValid && final != null ? ipvaDueDay(year, final) : null;
+  const dueDay = yearValid && effectiveFinal != null ? ipvaDueDay(year, effectiveFinal) : null;
 
   return (
     <SheetModal visible={visible} onClose={onClose}>
@@ -219,25 +224,27 @@ export const IpvaPlanSheet: React.FC<Props> = ({
               maxLength={4}
               selectTextOnFocus
             />
-            <Text style={styles.inputLabel}>Final da placa</Text>
-            <View style={styles.chipsRow}>
-              {[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(n => (
-                <PressableScale
-                  key={n}
-                  onPress={() => setFinal(n)}
-                  style={[styles.finalChip, final === n ? styles.chipActive : {}]}
-                  accessibilityLabel={`Final ${n}`}
-                >
-                  <Text style={[styles.chipText, final === n && styles.chipTextActive]}>{n}</Text>
-                </PressableScale>
-              ))}
-            </View>
+            {carPlateFinal == null && (
+              <>
+                <Text style={styles.inputLabel}>Final da placa</Text>
+                <View style={styles.chipsRow}>
+                  {[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(n => (
+                    <PressableScale
+                      key={n}
+                      onPress={() => setFinal(n)}
+                      style={[styles.finalChip, final === n ? styles.chipActive : {}]}
+                      accessibilityLabel={`Final ${n}`}
+                    >
+                      <Text style={[styles.chipText, final === n && styles.chipTextActive]}>{n}</Text>
+                    </PressableScale>
+                  ))}
+                </View>
+              </>
+            )}
             <Text style={styles.caption}>
               {carPlateFinal == null
-                ? 'Este carro não tem placa cadastrada — escolha o final da placa para calcular os vencimentos.'
-                : final === carPlateFinal
-                  ? `Final ${final} da placa deste carro${dueDay ? ` — vencimento todo dia ${dueDay}` : ''} (calendário SP).`
-                  : `Final ${final ?? '—'} informado manualmente. A placa atual do carro termina em ${carPlateFinal}.`}
+                ? 'Este carro não tem placa cadastrada — cadastre a placa no carro para o vencimento vir automático, ou escolha o final acima.'
+                : `Final ${carPlateFinal} · pela placa do carro${dueDay ? ` — vencimento todo dia ${dueDay}` : ''} (calendário SP).`}
             </Text>
           </View>
 
@@ -285,7 +292,7 @@ export const IpvaPlanSheet: React.FC<Props> = ({
               </Text>
               {preview.map(row => (
                 <View key={row.number} style={styles.previewRow}>
-                  <Text style={styles.previewNumber}>
+                  <Text style={styles.previewNumber} numberOfLines={1}>
                     {count === 1 ? 'Cota única' : `Parcela ${row.number}`}
                   </Text>
                   <Text style={styles.previewDate}>{formatDate(row.dueDate)}</Text>
@@ -353,9 +360,9 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   caption: { fontSize: 12, lineHeight: 17, color: theme.textSecondary },
   previewTitle: { fontSize: 12, fontWeight: '800', letterSpacing: 0.6, color: theme.textSecondary },
   previewRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 },
-  previewNumber: { flex: 1, fontSize: 15, fontWeight: '600', color: theme.text },
-  previewDate: { fontSize: 13, color: theme.textSecondary },
-  previewAmount: { fontSize: 15, fontWeight: '700', color: theme.text, minWidth: 84, textAlign: 'right' },
+  previewNumber: { flex: 1, minWidth: 0, fontSize: 15, fontWeight: '600', color: theme.text },
+  previewDate: { flexShrink: 0, fontSize: 13, color: theme.textSecondary },
+  previewAmount: { flexShrink: 0, fontSize: 15, fontWeight: '700', color: theme.text, textAlign: 'right' },
   saveBtn: { backgroundColor: theme.primary, borderRadius: 999, paddingVertical: 17, alignItems: 'center', marginTop: 4 },
   saveBtnText: { fontSize: 16, fontWeight: '800', color: theme.onPrimary },
   deleteWrap: { alignItems: 'center', paddingVertical: 10 },

@@ -29,7 +29,7 @@ export const InstallmentRowItem: React.FC<Props> = ({ installment, readOnly, onP
     <PressableScale style={styles.row} onPress={onPress}>
       <Ionicons name={STATUS_ICONS[status]} size={22} color={color} />
       <View style={styles.body}>
-        <Text style={styles.number}>Parcela {installment.number}</Text>
+        <Text style={styles.number} numberOfLines={1}>Parcela {installment.number}</Text>
         <Text style={styles.date}>
           {installment.payment
             ? `Pago em ${formatDate(installment.payment.paidDate)}`
@@ -51,10 +51,10 @@ export const InstallmentRowItem: React.FC<Props> = ({ installment, readOnly, onP
 
 const makeStyles = (theme: Theme) => StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 },
-  body: { flex: 1, gap: 2 },
+  body: { flex: 1, minWidth: 0, gap: 2 },
   number: { fontSize: 15, fontWeight: '600', color: theme.text },
   date: { fontSize: 12, color: theme.textSecondary },
-  right: { alignItems: 'flex-end', gap: 2 },
+  right: { alignItems: 'flex-end', gap: 2, flexShrink: 0 },
   rightSub: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   amount: { fontSize: 15, fontWeight: '700', color: theme.text },
   balance: { fontSize: 11, color: theme.textTertiary },

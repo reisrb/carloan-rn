@@ -18,7 +18,9 @@ interface Props {
   onSaved: () => void;
 }
 
-const SUGGESTIONS = ['Seguro', 'IPVA', 'Estacionamento', 'Lavagem', 'Pedágio', 'Financiamento'];
+// IPVA/Licenciamento have their own sections in Gastos — suggesting
+// them here would double-count in the monthly composition.
+const SUGGESTIONS = ['Seguro', 'Estacionamento', 'Lavagem', 'Pedágio', 'Garagem', 'Financiamento'];
 
 export const AddFixedExpenseSheet: React.FC<Props> = ({ visible, financingId, onClose, onSaved }) => {
   const theme = useTheme();

@@ -331,7 +331,7 @@ export const StatusPill: React.FC<{ label: string; tone?: PillTone; icon?: React
 
 const stylesPill = StyleSheet.create({
   pill: {
-    flexDirection: 'row', alignItems: 'center', gap: 4,
+    flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 0,
     borderWidth: 1.2, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4,
     alignSelf: 'flex-start',
   },

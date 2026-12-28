@@ -258,7 +258,36 @@ export function ipvaInstallmentStatus(i: IpvaInstallment): InstallmentStatus {
 }
 
 export function ipvaPaidTotal(ipva: Ipva): number {
-  return ipva.installments.reduce((s, i) => s + (i.paidAmount ?? 0), 0);
+  return ipva.installments.reduce(
+    (s, i) => s + (i.paidDate != null ? (i.paidAmount ?? i.amount) : 0), 0);
+}
+
+// ============================================================
+// Licenciamento (annual licensing fee, per car, per year) —
+// single yearly charge mirroring an IPVA installment
+// ============================================================
+export interface Licensing {
+  id: string;
+  financingId: string;
+  year: number;
+  amount: number;
+  dueDate: number;
+  paidDate: number | null;
+  paidAmount: number | null;
+  note: string | null;
+  createdAt: number;
+}
+
+export function licensingStatus(l: Licensing): InstallmentStatus {
+  if (l.paidDate != null) return 'paid';
+  const due = new Date(l.dueDate); due.setHours(0, 0, 0, 0);
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  return due.getTime() < today.getTime() ? 'overdue' : 'open';
+}
+
+/** Amount actually paid for a licensing fee (0 while open). */
+export function licensingPaidAmount(l: Licensing): number {
+  return l.paidDate != null ? (l.paidAmount ?? l.amount) : 0;
 }
 
 export function ipvaRemainingTotal(ipva: Ipva): number {

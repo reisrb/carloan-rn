@@ -184,7 +184,7 @@ export const MaintenanceScreen: React.FC = () => {
                       {idx > 0 && <View style={styles.groupSep} />}
                       <PressableScale onPress={() => openEdit(m)} style={styles.groupRow}>
                         <Ionicons name={iconForMaintenance(m.description)} size={24} color={theme.textSecondary} />
-                        <View style={{ flex: 1, gap: 2 }}>
+                        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                           <Text style={styles.cardTitle} numberOfLines={2}>{m.description}</Text>
                           <Text style={styles.cardMeta}>
                             {badge.group === 'semregistro'
@@ -300,8 +300,8 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   emptyLine: { fontSize: 14, color: theme.textSecondary, marginHorizontal: 20, marginBottom: 8 },
   card: { marginHorizontal: 16, marginBottom: 10, backgroundColor: theme.card, borderRadius: 24, padding: 18 },
   cardHead: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 },
-  cardTitle: { flex: 1, fontSize: 15, fontWeight: '700', color: theme.text },
-  cardTotal: { fontSize: 16, fontWeight: '800', color: theme.text },
+  cardTitle: { flex: 1, minWidth: 0, fontSize: 15, fontWeight: '700', color: theme.text },
+  cardTotal: { flexShrink: 0, fontSize: 16, fontWeight: '800', color: theme.text },
   cardMeta: { fontSize: 13, color: theme.textSecondary, marginTop: 6 },
   badge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 16 },
   badgeText: { fontSize: 12, fontWeight: '700' },

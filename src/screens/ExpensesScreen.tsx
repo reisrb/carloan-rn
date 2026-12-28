@@ -6,12 +6,13 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useTheme, Theme, formatBRL } from '../theme';
 import { useResponsive } from '../hooks/useResponsive';
 import { useCar } from '../contexts/CarContext';
-import { Accessory, FixedExpense, FuelFillup, Ipva, Maintenance, fuelMonthlyAverage, hasFinancing, ipvaNextInstallment, ipvaPaidTotal, ipvaRemainingTotal, isCurrentMonth } from '../types';
+import { Accessory, FixedExpense, FuelFillup, Ipva, Licensing, Maintenance, fuelMonthlyAverage, hasFinancing, ipvaNextInstallment, ipvaPaidTotal, ipvaRemainingTotal, isCurrentMonth, licensingPaidAmount } from '../types';
 import { accessoryService } from '../services/accessoryService';
 import { maintenanceService } from '../services/maintenanceService';
 import { fixedExpenseService } from '../services/fixedExpenseService';
 import { fuelService } from '../services/fuelService';
 import { ipvaService, isIpvaTableMissing } from '../services/ipvaService';
+import { licensingService, isLicensingTableMissing } from '../services/licensingService';
 import { formatDate } from '../utils/date';
 import { ExportSheet } from '../components/ExportSheet';
 import { RootStackParamList, TAB_BAR_BOTTOM_OFFSET } from '../navigation';
@@ -39,6 +40,8 @@ export const ExpensesScreen: React.FC = () => {
   const [fuel, setFuel] = useState<FuelFillup[]>([]);
   const [ipvas, setIpvas] = useState<Ipva[]>([]);
   const [ipvaTableMissing, setIpvaTableMissing] = useState(false);
+  const [licensings, setLicensings] = useState<Licensing[]>([]);
+  const [licensingTableMissing, setLicensingTableMissing] = useState(false);
   const [exportHtml, setExportHtml] = useState<string | null>(null);
   const [period, setPeriod] = useState<Period>('3m');
 
@@ -51,6 +54,9 @@ export const ExpensesScreen: React.FC = () => {
     ipvaService.listByCar(financingId)
       .then(list => { setIpvas(list); setIpvaTableMissing(false); })
       .catch(e => { if (isIpvaTableMissing(e)) setIpvaTableMissing(true); });
+    licensingService.listByCar(financingId)
+      .then(list => { setLicensings(list); setLicensingTableMissing(false); })
+      .catch(e => { if (isLicensingTableMissing(e)) setLicensingTableMissing(true); });
   }, [financingId, reload]));
 
   if (loading || !car) {
@@ -75,15 +81,24 @@ export const ExpensesScreen: React.FC = () => {
       return due.getFullYear() === nowD.getFullYear() && due.getMonth() === nowD.getMonth();
     })
     .reduce((sum, inst) => sum + (inst.paidAmount ?? inst.amount), 0);
-  const monthly = monthInstallmentAmount + ipvaMonthAmount + fixedSum + otherMonthly + fuelAvg;
+  const licensingMonthAmount = licensings
+    .filter(l => {
+      const due = new Date(l.dueDate);
+      const nowD = new Date();
+      return due.getFullYear() === nowD.getFullYear() && due.getMonth() === nowD.getMonth();
+    })
+    .reduce((sum, l) => sum + (l.paidAmount ?? l.amount), 0);
+  const monthly = monthInstallmentAmount + ipvaMonthAmount + licensingMonthAmount + fixedSum + otherMonthly + fuelAvg;
 
   const paidInstallments = installments.reduce((s, i) => s + (i.payment?.paidAmount ?? 0), 0);
   const accTotal = accessories.reduce((s, a) => s + a.value, 0);
   const maintTotal = maintenances.filter(m => m.status === 'done').reduce((s, m) => s + m.totalValue, 0);
   const fuelTotal = fuel.reduce((s, f) => s + f.totalValue, 0);
   const ipvaPaidAll = ipvas.reduce((sum, i) => sum + ipvaPaidTotal(i), 0);
-  const accumulated = car.downPayment + paidInstallments + accTotal + maintTotal + fuelTotal + ipvaPaidAll;
+  const licensingPaidAll = licensings.reduce((sum, l) => sum + licensingPaidAmount(l), 0);
+  const accumulated = car.downPayment + paidInstallments + accTotal + maintTotal + fuelTotal + ipvaPaidAll + licensingPaidAll;
   const currentIpva = ipvas.find(i => ipvaNextInstallment(i)) ?? ipvas[0];
+  const currentLicensing = licensings.find(l => l.paidDate == null) ?? licensings[0];
 
   // Period view (fuel + done maintenance + accessories, by their dates)
   const now = new Date();
@@ -97,14 +112,18 @@ export const ExpensesScreen: React.FC = () => {
   const ipvaPaidInPeriod = ipvas.flatMap(i => i.installments)
     .filter(inst => inst.paidDate != null && inPeriod(inst.paidDate, inst.paidDate));
   const periodIpva = ipvaPaidInPeriod.reduce((sum, inst) => sum + (inst.paidAmount ?? inst.amount), 0);
-  const periodTotal = periodFuel + periodMaint + periodAcc + periodIpva;
+  const licensingPaidInPeriod = licensings
+    .filter(l => l.paidDate != null && inPeriod(l.paidDate, l.paidDate));
+  const periodLicensing = licensingPaidInPeriod.reduce((sum, l) => sum + licensingPaidAmount(l), 0);
+  const periodTotal = periodFuel + periodMaint + periodAcc + periodIpva + periodLicensing;
   const periodMonths = period === 'ano' ? now.getMonth() + 1 : PERIODS.find(x => x.key === period)!.months;
   const periodAvg = periodTotal / Math.max(1, periodMonths);
   const periodCount =
     fuel.filter(f => inPeriod(f.date, f.createdAt)).length +
     maintenances.filter(m => m.status === 'done' && inPeriod(m.serviceDate, m.createdAt)).length +
     accessories.filter(a => inPeriod(a.date, a.createdAt)).length +
-    ipvaPaidInPeriod.length;
+    ipvaPaidInPeriod.length +
+    licensingPaidInPeriod.length;
   const monthBuckets = (() => {
     const buckets: { label: string; total: number }[] = [];
     const count = period === '3m' ? 3 : 12;
@@ -119,7 +138,10 @@ export const ExpensesScreen: React.FC = () => {
         accessories.filter(a => within(a.date, a.createdAt)).reduce((sum, a) => sum + a.value, 0) +
         ipvas.flatMap(i => i.installments)
           .filter(inst => inst.paidDate != null && within(inst.paidDate, inst.paidDate))
-          .reduce((sum, inst) => sum + (inst.paidAmount ?? inst.amount), 0);
+          .reduce((sum, inst) => sum + (inst.paidAmount ?? inst.amount), 0) +
+        licensings
+          .filter(l => l.paidDate != null && within(l.paidDate, l.paidDate))
+          .reduce((sum, l) => sum + licensingPaidAmount(l), 0);
       buckets.push({ label: d.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', ''), total });
     }
     return buckets;
@@ -139,6 +161,7 @@ export const ExpensesScreen: React.FC = () => {
         <h2>Gasto mensal</h2>
         ${hasFinancing(car) ? row('Parcela do financiamento', monthInstallmentAmount) : ''}
         ${ipvaMonthAmount > 0 ? row('IPVA (parcela do mês)', ipvaMonthAmount) : ''}
+        ${licensingMonthAmount > 0 ? row('Licenciamento (do mês)', licensingMonthAmount) : ''}
         ${fixedExpenses.map(e => row(e.name, e.value)).join('')}
         ${otherMonthly > 0 ? row('Outros (fixo)', otherMonthly) : ''}
         ${fuelAvg > 0 ? row('Gasolina (média/mês)', fuelAvg) : ''}
@@ -150,6 +173,7 @@ export const ExpensesScreen: React.FC = () => {
         ${row('Manutenções', maintTotal)}
         ${row('Gasolina', fuelTotal)}
         ${ipvaPaidAll > 0 ? row('IPVA pago', ipvaPaidAll) : ''}
+        ${licensingPaidAll > 0 ? row('Licenciamento pago', licensingPaidAll) : ''}
         <div class="row ttl"><span>Total acumulado</span><span>${formatBRL(accumulated)}</span></div>
       </body></html>`;
       setExportHtml(html);
@@ -201,6 +225,12 @@ export const ExpensesScreen: React.FC = () => {
               <View style={styles.splitBox}>
                 <Text style={styles.splitLabel}>● IPVA</Text>
                 <Text style={styles.splitValue}>{formatBRL(periodIpva)}</Text>
+              </View>
+            )}
+            {periodLicensing > 0 && (
+              <View style={styles.splitBox}>
+                <Text style={styles.splitLabel}>● Licenciamento</Text>
+                <Text style={styles.splitValue}>{formatBRL(periodLicensing)}</Text>
               </View>
             )}
           </View>
@@ -292,10 +322,72 @@ export const ExpensesScreen: React.FC = () => {
           </PressableScale>
         </FadeInUp>
 
+        <Text style={styles.sectionHeader}>LICENCIAMENTO</Text>
+        <FadeInUp index={3}>
+          <PressableScale
+            onPress={() => navigation.navigate('Licensing', {
+              financingId,
+              readOnly: readOnly ?? false,
+              startCreate: !currentLicensing && !licensingTableMissing,
+            })}
+            style={styles.card}
+            accessibilityLabel="Licenciamento"
+          >
+            {licensingTableMissing ? (
+              <>
+                <View style={styles.ipvaHeader}>
+                  <Ionicons name="document-text-outline" size={22} color={theme.text} />
+                  <Text style={styles.ipvaTitle}>Licenciamento</Text>
+                  <Ionicons name="chevron-forward" size={16} color={theme.textTertiary} />
+                </View>
+                <Text style={styles.ipvaSub}>
+                  Falta ativar no banco: rode a migração 016_licenciamento.sql no Supabase uma vez só.
+                </Text>
+              </>
+            ) : !currentLicensing ? (
+              <>
+                <View style={styles.ipvaHeader}>
+                  <Ionicons name="document-text-outline" size={22} color={theme.text} />
+                  <Text style={styles.ipvaTitle}>Licenciamento</Text>
+                  <Ionicons name="chevron-forward" size={16} color={theme.textTertiary} />
+                </View>
+                <Text style={styles.ipvaSub}>
+                  Adicionar licenciamento — informe o valor e o vencimento é calculado
+                  pelo final da placa deste carro.
+                </Text>
+              </>
+            ) : (
+              <>
+                <View style={styles.ipvaHeader}>
+                  <Ionicons name="document-text-outline" size={22} color={theme.text} />
+                  <Text style={styles.ipvaTitle} numberOfLines={1}>
+                    Licenciamento {currentLicensing.year}
+                  </Text>
+                  {currentLicensing.paidDate != null
+                    ? <StatusPill label="Pago" tone="success" />
+                    : <StatusPill label="Em aberto" tone="warning" />}
+                  <Ionicons name="chevron-forward" size={16} color={theme.textTertiary} />
+                </View>
+                <CountUpText
+                  style={styles.ipvaTotal}
+                  value={currentLicensing.paidAmount ?? currentLicensing.amount}
+                  format={formatBRL}
+                />
+                <Text style={styles.ipvaSub}>
+                  {currentLicensing.paidDate != null
+                    ? `Pago em ${formatDate(currentLicensing.paidDate)}`
+                    : `Vence ${formatDate(currentLicensing.dueDate)} · pelo final da placa do carro`}
+                </Text>
+              </>
+            )}
+          </PressableScale>
+        </FadeInUp>
+
         <Text style={styles.sectionHeader}>COMPOSIÇÃO MENSAL</Text>
         <View style={styles.card}>
           {hasFinancing(car) && <Row label="Parcela do financiamento" value={formatBRL(monthInstallmentAmount)} theme={theme} />}
           {ipvaMonthAmount > 0 && <Row label="IPVA (parcela do mês)" value={formatBRL(ipvaMonthAmount)} theme={theme} />}
+          {licensingMonthAmount > 0 && <Row label="Licenciamento (do mês)" value={formatBRL(licensingMonthAmount)} theme={theme} />}
           {fixedExpenses.map(e => <Row key={e.id} label={e.name} value={formatBRL(e.value)} theme={theme} />)}
           {otherMonthly > 0 && <Row label="Outros (fixo)" value={formatBRL(otherMonthly)} theme={theme} />}
           {fuelAvg > 0 && <Row label="Gasolina (média/mês)" value={formatBRL(fuelAvg)} theme={theme} />}
@@ -315,6 +407,7 @@ export const ExpensesScreen: React.FC = () => {
           <Row label="Manutenções" value={formatBRL(maintTotal)} theme={theme} />
           <Row label="Gasolina" value={formatBRL(fuelTotal)} theme={theme} />
           {ipvaPaidAll > 0 && <Row label="IPVA pago" value={formatBRL(ipvaPaidAll)} theme={theme} />}
+          {licensingPaidAll > 0 && <Row label="Licenciamento pago" value={formatBRL(licensingPaidAll)} theme={theme} />}
           <View style={styles.sep} />
           <Row label="Total" value={formatBRL(accumulated)} theme={theme} bold />
         </View>
@@ -370,7 +463,7 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   navRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
   navRowText: { flex: 1, fontSize: 15, fontWeight: '600', color: theme.text },
   ipvaHeader: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  ipvaTitle: { flex: 1, fontSize: 17, fontWeight: '800', color: theme.text },
+  ipvaTitle: { flex: 1, minWidth: 0, fontSize: 17, fontWeight: '800', color: theme.text },
   ipvaTotal: { fontSize: 28, fontWeight: '800', letterSpacing: -0.5, color: theme.text, marginTop: 10 },
   ipvaSub: { fontSize: 13, lineHeight: 18, color: theme.textSecondary, marginTop: 8 },
   ipvaSummaryRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 },

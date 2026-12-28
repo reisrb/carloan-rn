@@ -140,7 +140,7 @@ export const IpvaScreen: React.FC = () => {
                 <FadeInUp key={ipva.id} index={ipvaIndex}>
                   <View style={styles.card}>
                     <View style={styles.cardHeader}>
-                      <View style={{ flex: 1 }}>
+                      <View style={{ flex: 1, minWidth: 0 }}>
                         <Text style={styles.cardTitle}>IPVA {ipva.year}</Text>
                         <Text style={styles.cardSub}>
                           {paidCount} de {ipva.installments.length}{' '}
@@ -215,14 +215,16 @@ export const IpvaScreen: React.FC = () => {
                             accessibilityLabel={`Editar parcela ${inst.number}`}
                           >
                             <View style={styles.instMain}>
-                              <Text style={styles.instNumber}>
-                                {ipva.installments.length === 1 ? 'Cota única' : `Parcela ${inst.number}`}
-                              </Text>
-                              <Text style={styles.instDate}>{subtitle}</Text>
+                              <View style={styles.instTitleRow}>
+                                <Text style={styles.instNumber} numberOfLines={1}>
+                                  {ipva.installments.length === 1 ? 'Cota única' : `Parcela ${inst.number}`}
+                                </Text>
+                                {status === 'paid' && <StatusPill label="Paga" tone="success" />}
+                                {status === 'overdue' && <StatusPill label="Vencida" tone="danger" />}
+                                {status === 'open' && days <= 30 && <StatusPill label="Em breve" tone="warning" />}
+                              </View>
+                              <Text style={styles.instDate} numberOfLines={1}>{subtitle}</Text>
                             </View>
-                            {status === 'paid' && <StatusPill label="Paga" tone="success" />}
-                            {status === 'overdue' && <StatusPill label="Vencida" tone="danger" />}
-                            {status === 'open' && days <= 30 && <StatusPill label="Em breve" tone="warning" />}
                             <Text style={styles.instAmount}>
                               {formatBRL(inst.paidAmount ?? inst.amount)}
                             </Text>
@@ -289,12 +291,13 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   nextText: { fontSize: 13, color: theme.textSecondary, marginTop: 6 },
   sep: { height: StyleSheet.hairlineWidth, backgroundColor: theme.separator, marginVertical: 10 },
   instRow: { flexDirection: 'row', alignItems: 'center' },
-  checkBtn: { paddingVertical: 10, paddingRight: 4 },
-  instBody: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10 },
-  instMain: { flex: 1, gap: 2 },
-  instNumber: { fontSize: 15, fontWeight: '600', color: theme.text },
+  checkBtn: { paddingVertical: 10, paddingRight: 4, flexShrink: 0 },
+  instBody: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10 },
+  instMain: { flex: 1, minWidth: 0, gap: 2 },
+  instTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minWidth: 0 },
+  instNumber: { flexShrink: 1, fontSize: 15, fontWeight: '600', color: theme.text },
   instDate: { fontSize: 12, color: theme.textSecondary },
-  instAmount: { fontSize: 15, fontWeight: '700', color: theme.text },
+  instAmount: { flexShrink: 0, fontSize: 15, fontWeight: '700', color: theme.text },
   empty: { alignItems: 'center', gap: 10, marginTop: 80, paddingHorizontal: 40 },
   emptyTitle: { fontSize: 18, fontWeight: '700', color: theme.text },
   emptySub: { fontSize: 14, color: theme.textSecondary, textAlign: 'center', lineHeight: 20 },
