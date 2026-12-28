@@ -6,15 +6,17 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useTheme, Theme, formatBRL } from '../theme';
 import { useResponsive } from '../hooks/useResponsive';
 import { useCar } from '../contexts/CarContext';
-import { Accessory, FixedExpense, FuelFillup, Maintenance, fuelMonthlyAverage, hasFinancing, isCurrentMonth } from '../types';
+import { Accessory, FixedExpense, FuelFillup, Ipva, Maintenance, fuelMonthlyAverage, hasFinancing, ipvaNextInstallment, ipvaPaidTotal, ipvaRemainingTotal, isCurrentMonth } from '../types';
 import { accessoryService } from '../services/accessoryService';
 import { maintenanceService } from '../services/maintenanceService';
 import { fixedExpenseService } from '../services/fixedExpenseService';
 import { fuelService } from '../services/fuelService';
+import { ipvaService, isIpvaTableMissing } from '../services/ipvaService';
+import { formatDate } from '../utils/date';
 import { ExportSheet } from '../components/ExportSheet';
 import { RootStackParamList, TAB_BAR_BOTTOM_OFFSET } from '../navigation';
-import { FabPlus, PressableScale, TopPill, TopPillButton } from '../components/ui';
-import { AnimatedBar, CountUpText, FadeInUp, SkeletonScreen } from '../components/animations';
+import { FabPlus, PressableScale, StatusPill, TopPill, TopPillButton } from '../components/ui';
+import { AnimatedBar, AnimatedProgress, CountUpText, FadeInUp, SkeletonScreen } from '../components/animations';
 
 type Period = '3m' | '12m' | 'ano';
 const PERIODS: { key: Period; label: string; months: number }[] = [
@@ -35,6 +37,8 @@ export const ExpensesScreen: React.FC = () => {
   const [maintenances, setMaintenances] = useState<Maintenance[]>([]);
   const [fixedExpenses, setFixedExpenses] = useState<FixedExpense[]>([]);
   const [fuel, setFuel] = useState<FuelFillup[]>([]);
+  const [ipvas, setIpvas] = useState<Ipva[]>([]);
+  const [ipvaTableMissing, setIpvaTableMissing] = useState(false);
   const [exportHtml, setExportHtml] = useState<string | null>(null);
   const [period, setPeriod] = useState<Period>('3m');
 
@@ -44,6 +48,9 @@ export const ExpensesScreen: React.FC = () => {
     maintenanceService.listByCar(financingId).then(setMaintenances).catch(() => null);
     fixedExpenseService.listByCar(financingId).then(setFixedExpenses).catch(() => null);
     fuelService.listByCar(financingId).then(setFuel).catch(() => null);
+    ipvaService.listByCar(financingId)
+      .then(list => { setIpvas(list); setIpvaTableMissing(false); })
+      .catch(e => { if (isIpvaTableMissing(e)) setIpvaTableMissing(true); });
   }, [financingId, reload]));
 
   if (loading || !car) {
@@ -60,13 +67,23 @@ export const ExpensesScreen: React.FC = () => {
   const fixedSum = fixedExpenses.reduce((s, e) => s + e.value, 0);
   const otherMonthly = car.monthlyCost;
   const fuelAvg = fuelMonthlyAverage(fuel);
-  const monthly = monthInstallmentAmount + fixedSum + otherMonthly + fuelAvg;
+  const ipvaMonthAmount = ipvas
+    .flatMap(i => i.installments)
+    .filter(inst => {
+      const due = new Date(inst.dueDate);
+      const nowD = new Date();
+      return due.getFullYear() === nowD.getFullYear() && due.getMonth() === nowD.getMonth();
+    })
+    .reduce((sum, inst) => sum + (inst.paidAmount ?? inst.amount), 0);
+  const monthly = monthInstallmentAmount + ipvaMonthAmount + fixedSum + otherMonthly + fuelAvg;
 
   const paidInstallments = installments.reduce((s, i) => s + (i.payment?.paidAmount ?? 0), 0);
   const accTotal = accessories.reduce((s, a) => s + a.value, 0);
   const maintTotal = maintenances.filter(m => m.status === 'done').reduce((s, m) => s + m.totalValue, 0);
   const fuelTotal = fuel.reduce((s, f) => s + f.totalValue, 0);
-  const accumulated = car.downPayment + paidInstallments + accTotal + maintTotal + fuelTotal;
+  const ipvaPaidAll = ipvas.reduce((sum, i) => sum + ipvaPaidTotal(i), 0);
+  const accumulated = car.downPayment + paidInstallments + accTotal + maintTotal + fuelTotal + ipvaPaidAll;
+  const currentIpva = ipvas.find(i => ipvaNextInstallment(i)) ?? ipvas[0];
 
   // Period view (fuel + done maintenance + accessories, by their dates)
   const now = new Date();
@@ -77,13 +94,17 @@ export const ExpensesScreen: React.FC = () => {
   const periodFuel = fuel.filter(f => inPeriod(f.date, f.createdAt)).reduce((sum, f) => sum + f.totalValue, 0);
   const periodMaint = maintenances.filter(m => m.status === 'done' && inPeriod(m.serviceDate, m.createdAt)).reduce((sum, m) => sum + m.totalValue, 0);
   const periodAcc = accessories.filter(a => inPeriod(a.date, a.createdAt)).reduce((sum, a) => sum + a.value, 0);
-  const periodTotal = periodFuel + periodMaint + periodAcc;
+  const ipvaPaidInPeriod = ipvas.flatMap(i => i.installments)
+    .filter(inst => inst.paidDate != null && inPeriod(inst.paidDate, inst.paidDate));
+  const periodIpva = ipvaPaidInPeriod.reduce((sum, inst) => sum + (inst.paidAmount ?? inst.amount), 0);
+  const periodTotal = periodFuel + periodMaint + periodAcc + periodIpva;
   const periodMonths = period === 'ano' ? now.getMonth() + 1 : PERIODS.find(x => x.key === period)!.months;
   const periodAvg = periodTotal / Math.max(1, periodMonths);
   const periodCount =
     fuel.filter(f => inPeriod(f.date, f.createdAt)).length +
     maintenances.filter(m => m.status === 'done' && inPeriod(m.serviceDate, m.createdAt)).length +
-    accessories.filter(a => inPeriod(a.date, a.createdAt)).length;
+    accessories.filter(a => inPeriod(a.date, a.createdAt)).length +
+    ipvaPaidInPeriod.length;
   const monthBuckets = (() => {
     const buckets: { label: string; total: number }[] = [];
     const count = period === '3m' ? 3 : 12;
@@ -95,7 +116,10 @@ export const ExpensesScreen: React.FC = () => {
       const total =
         fuel.filter(f => within(f.date, f.createdAt)).reduce((sum, f) => sum + f.totalValue, 0) +
         maintenances.filter(m => m.status === 'done' && within(m.serviceDate, m.createdAt)).reduce((sum, m) => sum + m.totalValue, 0) +
-        accessories.filter(a => within(a.date, a.createdAt)).reduce((sum, a) => sum + a.value, 0);
+        accessories.filter(a => within(a.date, a.createdAt)).reduce((sum, a) => sum + a.value, 0) +
+        ipvas.flatMap(i => i.installments)
+          .filter(inst => inst.paidDate != null && within(inst.paidDate, inst.paidDate))
+          .reduce((sum, inst) => sum + (inst.paidAmount ?? inst.amount), 0);
       buckets.push({ label: d.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', ''), total });
     }
     return buckets;
@@ -114,6 +138,7 @@ export const ExpensesScreen: React.FC = () => {
         <div style="color:#888;font-size:12px;">${[[car.brand, car.model].filter(Boolean).join(' '), car.licensePlate, `${car.currentKm.toLocaleString('pt-BR')} km`].filter(Boolean).join(' &nbsp;·&nbsp; ').replace(/</g, '&lt;')}</div>
         <h2>Gasto mensal</h2>
         ${hasFinancing(car) ? row('Parcela do financiamento', monthInstallmentAmount) : ''}
+        ${ipvaMonthAmount > 0 ? row('IPVA (parcela do mês)', ipvaMonthAmount) : ''}
         ${fixedExpenses.map(e => row(e.name, e.value)).join('')}
         ${otherMonthly > 0 ? row('Outros (fixo)', otherMonthly) : ''}
         ${fuelAvg > 0 ? row('Gasolina (média/mês)', fuelAvg) : ''}
@@ -124,6 +149,7 @@ export const ExpensesScreen: React.FC = () => {
         ${row('Acessórios', accTotal)}
         ${row('Manutenções', maintTotal)}
         ${row('Gasolina', fuelTotal)}
+        ${ipvaPaidAll > 0 ? row('IPVA pago', ipvaPaidAll) : ''}
         <div class="row ttl"><span>Total acumulado</span><span>${formatBRL(accumulated)}</span></div>
       </body></html>`;
       setExportHtml(html);
@@ -171,6 +197,12 @@ export const ExpensesScreen: React.FC = () => {
               <Text style={styles.splitLabel}>● Manutenção</Text>
               <Text style={styles.splitValue}>{formatBRL(periodMaint)}</Text>
             </View>
+            {periodIpva > 0 && (
+              <View style={styles.splitBox}>
+                <Text style={styles.splitLabel}>● IPVA</Text>
+                <Text style={styles.splitValue}>{formatBRL(periodIpva)}</Text>
+              </View>
+            )}
           </View>
         </View></FadeInUp>
 
@@ -179,9 +211,91 @@ export const ExpensesScreen: React.FC = () => {
           <CountUpText style={styles.heroValue} value={monthly} format={formatBRL} />
         </View></FadeInUp>
 
+        <Text style={styles.sectionHeader}>IPVA</Text>
+        <FadeInUp index={2}>
+          <PressableScale
+            onPress={() => navigation.navigate('Ipva', {
+              financingId,
+              readOnly: readOnly ?? false,
+              startCreate: !currentIpva && !ipvaTableMissing,
+            })}
+            style={styles.card}
+            accessibilityLabel="IPVA"
+          >
+            {ipvaTableMissing ? (
+              <>
+                <View style={styles.ipvaHeader}>
+                  <Ionicons name="receipt-outline" size={22} color={theme.text} />
+                  <Text style={styles.ipvaTitle}>IPVA</Text>
+                  <Ionicons name="chevron-forward" size={16} color={theme.textTertiary} />
+                </View>
+                <Text style={styles.ipvaSub}>
+                  Falta ativar no banco: rode a migração 015_ipva.sql no Supabase uma vez só.
+                </Text>
+              </>
+            ) : !currentIpva ? (
+              <>
+                <View style={styles.ipvaHeader}>
+                  <Ionicons name="receipt-outline" size={22} color={theme.text} />
+                  <Text style={styles.ipvaTitle}>IPVA</Text>
+                  <Ionicons name="chevron-forward" size={16} color={theme.textTertiary} />
+                </View>
+                <Text style={styles.ipvaSub}>
+                  Adicionar IPVA — informe o valor total ou das parcelas e os vencimentos
+                  são calculados pelo final da placa deste carro.
+                </Text>
+              </>
+            ) : (
+              <>
+                <View style={styles.ipvaHeader}>
+                  <Ionicons name="receipt-outline" size={22} color={theme.text} />
+                  <Text style={styles.ipvaTitle}>IPVA {currentIpva.year}</Text>
+                  {ipvaNextInstallment(currentIpva)
+                    ? <StatusPill label={`${currentIpva.installments.filter(i => i.paidDate != null).length} de ${currentIpva.installments.length} pagas`} tone="neutral" />
+                    : <StatusPill label="Quitado" tone="success" />}
+                  <Ionicons name="chevron-forward" size={16} color={theme.textTertiary} />
+                </View>
+                <CountUpText
+                  style={styles.ipvaTotal}
+                  value={ipvaPaidTotal(currentIpva) + ipvaRemainingTotal(currentIpva)}
+                  format={formatBRL}
+                />
+                <View style={styles.progressTrack}>
+                  <AnimatedProgress
+                    progress={(() => {
+                      const paid = ipvaPaidTotal(currentIpva);
+                      const total = paid + ipvaRemainingTotal(currentIpva);
+                      return total > 0 ? Math.min(1, paid / total) : 0;
+                    })()}
+                    style={styles.progressFill}
+                  />
+                </View>
+                <View style={styles.ipvaSummaryRow}>
+                  <Text style={styles.ipvaSummary}>Pago {formatBRL(ipvaPaidTotal(currentIpva))}</Text>
+                  <Text style={styles.ipvaSummary}>
+                    {ipvaRemainingTotal(currentIpva) > 0
+                      ? `Restante ${formatBRL(ipvaRemainingTotal(currentIpva))}`
+                      : 'Restante R$ 0,00'}
+                  </Text>
+                </View>
+                {ipvaNextInstallment(currentIpva) && (
+                  <Text style={styles.ipvaSub}>
+                    Próxima: {currentIpva.installments.length === 1
+                      ? 'cota única'
+                      : `parcela ${ipvaNextInstallment(currentIpva)!.number}`}{' '}
+                    de {formatBRL(ipvaNextInstallment(currentIpva)!.amount)} · vence{' '}
+                    {formatDate(ipvaNextInstallment(currentIpva)!.dueDate)}
+                  </Text>
+                )}
+              </>
+            )}
+          </PressableScale>
+        </FadeInUp>
+
         <Text style={styles.sectionHeader}>COMPOSIÇÃO MENSAL</Text>
         <View style={styles.card}>
           {hasFinancing(car) && <Row label="Parcela do financiamento" value={formatBRL(monthInstallmentAmount)} theme={theme} />}
+          {ipvaMonthAmount > 0 && <Row label="IPVA (parcela do mês)" value={formatBRL(ipvaMonthAmount)} theme={theme} />}
           {fixedExpenses.map(e => <Row key={e.id} label={e.name} value={formatBRL(e.value)} theme={theme} />)}
           {otherMonthly > 0 && <Row label="Outros (fixo)" value={formatBRL(otherMonthly)} theme={theme} />}
           {fuelAvg > 0 && <Row label="Gasolina (média/mês)" value={formatBRL(fuelAvg)} theme={theme} />}
@@ -200,6 +314,7 @@ export const ExpensesScreen: React.FC = () => {
           <Row label="Acessórios" value={formatBRL(accTotal)} theme={theme} />
           <Row label="Manutenções" value={formatBRL(maintTotal)} theme={theme} />
           <Row label="Gasolina" value={formatBRL(fuelTotal)} theme={theme} />
+          {ipvaPaidAll > 0 && <Row label="IPVA pago" value={formatBRL(ipvaPaidAll)} theme={theme} />}
           <View style={styles.sep} />
           <Row label="Total" value={formatBRL(accumulated)} theme={theme} bold />
         </View>
@@ -254,4 +369,12 @@ const makeStyles = (theme: Theme) => StyleSheet.create({
   sep: { height: StyleSheet.hairlineWidth, backgroundColor: theme.separator, marginVertical: 4 },
   navRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
   navRowText: { flex: 1, fontSize: 15, fontWeight: '600', color: theme.text },
+  ipvaHeader: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  ipvaTitle: { flex: 1, fontSize: 17, fontWeight: '800', color: theme.text },
+  ipvaTotal: { fontSize: 28, fontWeight: '800', letterSpacing: -0.5, color: theme.text, marginTop: 10 },
+  ipvaSub: { fontSize: 13, lineHeight: 18, color: theme.textSecondary, marginTop: 8 },
+  ipvaSummaryRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 },
+  ipvaSummary: { fontSize: 13, fontWeight: '600', color: theme.textSecondary },
+  progressTrack: { height: 8, borderRadius: 4, backgroundColor: theme.cardElevated, overflow: 'hidden', marginTop: 12 },
+  progressFill: { height: 8, borderRadius: 4, backgroundColor: theme.success },
 });

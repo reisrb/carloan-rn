@@ -224,3 +224,52 @@ export function accumulatedTotal(
     .reduce((s, m) => s + m.totalValue, 0);
   return car.downPayment + paidInstallments + acc + maint;
 }
+
+// ============================================================
+// IPVA (per car, per year) — installments mirror the financing ones
+// ============================================================
+export interface IpvaInstallment {
+  id: string;
+  ipvaId: string;
+  financingId: string;
+  number: number;
+  dueDate: number;
+  amount: number;
+  paidDate: number | null;
+  paidAmount: number | null;
+  note: string | null;
+}
+
+export interface Ipva {
+  id: string;
+  financingId: string;
+  year: number;
+  totalAmount: number;
+  plateFinal: number | null;
+  createdAt: number;
+  installments: IpvaInstallment[];
+}
+
+export function ipvaInstallmentStatus(i: IpvaInstallment): InstallmentStatus {
+  if (i.paidDate != null) return 'paid';
+  const due = new Date(i.dueDate); due.setHours(0, 0, 0, 0);
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  return due.getTime() < today.getTime() ? 'overdue' : 'open';
+}
+
+export function ipvaPaidTotal(ipva: Ipva): number {
+  return ipva.installments.reduce((s, i) => s + (i.paidAmount ?? 0), 0);
+}
+
+export function ipvaRemainingTotal(ipva: Ipva): number {
+  return ipva.installments
+    .filter(i => i.paidDate == null)
+    .reduce((s, i) => s + i.amount, 0);
+}
+
+/** First unpaid installment (by number), if any. */
+export function ipvaNextInstallment(ipva: Ipva): IpvaInstallment | undefined {
+  return [...ipva.installments]
+    .sort((a, b) => a.number - b.number)
+    .find(i => i.paidDate == null);
+}

@@ -77,6 +77,8 @@ Each car opens into a **hub** with a floating bottom menu:
    - `supabase/migrations/011_drop_fuel_station.sql` — drop old station column
    - `supabase/migrations/012_fuel_type.sql` — fuel type
    - `supabase/migrations/013_auto_approve_first_50.sql` — auto-approve first N signups
+   - `supabase/migrations/014_fuel_full_tank.sql` — full-tank flag on fuel fill-ups
+   - `supabase/migrations/015_ipva.sql` — IPVA per car/year with installments
 3. Copy `.env.example` to `.env` and fill `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY`.
 4. In Supabase Auth → Settings, keep **email confirmations OFF** (instant login for approved users).
 5. `npm install`
